@@ -24,6 +24,10 @@
   already had focus, and after Open or Open Folder focus was still on the button or menu used. It now
   selects every open file from anywhere except a text field (where it still selects the text), and
   moves focus to the file list so the arrow keys and Delete work straight after.
+- **Fixed: grey Save dot and Save All badge.** The toolbar was built before the theme's colours were
+  registered, so the Save dot, the Save All badge (whose count was grey on grey, so unreadable) and the
+  toolbar separators were plain grey until the toolbar was next rebuilt. They now use the theme from the
+  start.
 
 ### 3.2.1 - 29/11/2026
 

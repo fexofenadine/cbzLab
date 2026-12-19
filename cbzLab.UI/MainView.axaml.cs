@@ -58,6 +58,12 @@ public partial class MainView : UserControl
         _schema = _actions.Schema;
         _theme = _actions.Theme;
         _viewModel = _actions.ViewModel;
+
+        //before anything below builds ui that looks up a Th* brush (the toolbar's save dot, badge and
+        //separators): looked up any earlier, they fell back to grey until the toolbar was rebuilt
+        _theme.RegisterResources();
+        _theme.ThemeChanged += UpdateElementTheme;
+        _theme.Apply(_settings.Settings.Theme);
         _actions.RecentFilesChanged += (_, _) => BuildRecentMenu();
         _actions.SettingsApplied += (_, _) => BuildThemeMenu();
         _actions.SelectRequested += file => FileList.SelectedItem = file;
@@ -86,9 +92,6 @@ public partial class MainView : UserControl
         var tabIndex = _settings.Settings.RememberLastTab ? _settings.Settings.ActiveTab : 0;
         EditorTabs.SelectedIndex = tabIndex >= 0 && tabIndex < EditorTabs.ItemCount ? tabIndex : 0;
 
-        _theme.RegisterResources();
-        _theme.ThemeChanged += UpdateElementTheme;
-        _theme.Apply(_settings.Settings.Theme);
         //the light/dark variant is set on whatever hosts the view, so it waits until there is one
         AttachedToVisualTree += (_, _) => UpdateElementTheme();
         BuildThemeMenu();
@@ -938,7 +941,10 @@ public partial class MainView : UserControl
     //the brush is a shared mutable instance ThemeService repaints in place, so a plain assignment (not a binding) stays live
     private IBrush GetThemeBrush(string key)
     {
-        this.TryFindResource(key, out var res);
+        //not attached to a window yet during construction, so the lookup can't reach the application's
+        //resources by walking up the tree - asked directly instead
+        if (!this.TryFindResource(key, out var res))
+            Application.Current?.TryGetResource(key, null, out res);
         return res as IBrush ?? Brushes.Gray;
     }
 
