@@ -294,6 +294,30 @@ public class ComicFileViewModel : ViewModelBase
     }
 
     //marks the file clean after a successful save
+    //the file's size and last write time when cbzLab last read or wrote it: a save checks the file still
+    //matches, so metadata another program (a library server, another tagger) wrote meanwhile isn't
+    //silently replaced. null where the storage can't say (android documents)
+    public (long Length, DateTime Modified)? DiskStamp { get; private set; }
+
+    public void RecordDiskStamp() => DiskStamp = ReadDiskStamp(Path);
+
+    //true only when both stamps are known and differ: a file that can't be checked isn't reported
+    public bool ChangedOnDisk() => DiskStamp is { } then && ReadDiskStamp(Path) is { } now && now != then;
+
+    private static (long, DateTime)? ReadDiskStamp(string path)
+    {
+        try
+        {
+            var length = ArchiveStorage.Current.Length(path);
+            var modified = ArchiveStorage.Current.Modified(path);
+            return length is null || modified is null ? null : (length.Value, modified.Value);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     public void MarkSaved(byte[] newRawXml, string? newPath = null, ArchiveFormat? newFormat = null)
     {
         RawXml = newRawXml;
@@ -306,6 +330,7 @@ public class ComicFileViewModel : ViewModelBase
         }
         if (newFormat is not null)
             Format = newFormat.Value;
+        RecordDiskStamp();
         RecomputeDirty();
 
         //a save rewrites the archive on disk, so both always change
@@ -320,6 +345,7 @@ public class ComicFileViewModel : ViewModelBase
         SavedValues = new Dictionary<string, string>(values, StringComparer.Ordinal);
         CurrentValues = new Dictionary<string, string>(values, StringComparer.Ordinal);
         DetectedPageCount = detectedPageCount;
+        RecordDiskStamp();
         EditVersion++;
         RecomputeDirty();
         UpdateSubtitle();
