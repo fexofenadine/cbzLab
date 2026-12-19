@@ -37,6 +37,9 @@
 - Metadata fields are grouped into five tabs: **Basic Info**, **Publication**,
   **Creators**, **Story** and **Extras**. The tabs filter one shared form - they're
   views onto the same data, not separate pages.
+- **View → View Raw XML** (also a toolbar button) shows the book's whole ComicInfo.xml, including
+  edits not yet saved, as text you can edit; **Apply** replaces the book's metadata as one undoable,
+  unsaved edit.
 - By default only fields with values are shown. Toggle **All Fields** (toolbar or
   View menu) to see everything, including empty fields.
 - The search box above the tabs filters the current tab's fields by label or value.
@@ -70,7 +73,7 @@ names the step it would act on ("Undo Find & Replace").
   any text box. Click elsewhere first, or use the Edit menu, for the app's undo.
 - Undo reaches back past a save (the book is simply unsaved again), but not past
   closing or reverting a book, which forget that book's steps.
-- Undo and Redo can also go on the toolbar (Tools → Customize Toolbar).
+- Undo and Redo are on the toolbar by default; Tools → Customize Toolbar adds, removes and reorders buttons.
 
 ## Batch editing
 
@@ -113,7 +116,7 @@ Editor". Your selection carries across the toggle either way - switching
 into grid view seeds it from whatever's selected in the sidebar, switching
 back out (via the toolbar toggle, not double/right-click) does the reverse.
 
-The toolbar's buttons are icons; hover over one for its name and what it does.
+The toolbar is split into titled groups (File, Edit, Tools, Archive, View). Its buttons are icons; hover over one for its name and what it does.
 (Settings → "Show toolbar buttons as icons" switches back to text buttons.) If the
 toolbar is wider than the window, small arrow buttons appear at each end to scroll
 it left/right rather than wrapping to a second row.
