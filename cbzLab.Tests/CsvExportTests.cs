@@ -11,17 +11,20 @@ public class CsvExportTests
     [Fact]
     public void Writes_a_header_then_one_row_per_book()
     {
+        //a real path for the platform: on linux a backslash path is one long file name, not a folder
+        var one = Path.Combine(Path.GetTempPath(), "c", "Saga 1.cbz");
+        var two = Path.Combine(Path.GetTempPath(), "c", "Saga 2.cbz");
         var csv = CsvExport.Build(
             new[]
             {
-                Book(@"C:\c\Saga 1.cbz", new() { ["Series"] = "Saga", ["Number"] = "1" }),
-                Book(@"C:\c\Saga 2.cbz", new() { ["Series"] = "Saga", ["Number"] = "2" }),
+                Book(one, new() { ["Series"] = "Saga", ["Number"] = "1" }),
+                Book(two, new() { ["Series"] = "Saga", ["Number"] = "2" }),
             },
             new[] { ("Series", "Series"), ("Number", "Issue #") });
         Assert.Equal(
             "File,Path,Series,Issue #\r\n"
-            + "Saga 1.cbz,C:\\c\\Saga 1.cbz,Saga,1\r\n"
-            + "Saga 2.cbz,C:\\c\\Saga 2.cbz,Saga,2\r\n", csv);
+            + $"Saga 1.cbz,{one},Saga,1\r\n"
+            + $"Saga 2.cbz,{two},Saga,2\r\n", csv);
     }
 
     [Fact]
