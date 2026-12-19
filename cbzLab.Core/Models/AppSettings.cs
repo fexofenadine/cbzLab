@@ -116,9 +116,14 @@ public class AppSettings
     [JsonPropertyName("toolbar_buttons")]
     public List<string> ToolbarButtons { get; set; } = new()
     {
-        "Open", "Save", "SaveAll", "Remove", "Revert", "CopyXml", "PasteXml",
+        "Open", "OpenFolder", "Save", "SaveAll", "Remove", "Revert", "CopyXml", "PasteXml",
         "AllFields", "Extras", "GridView",
     };
+
+    //which buttons added to the default toolbar since this file was written have been offered:
+    //SettingsService.UpgradeToolbar adds each one once, so a button removed afterwards stays removed
+    [JsonPropertyName("toolbar_version")]
+    public int ToolbarVersion { get; set; }
 
     //off by default, matching ComicVineEnabled's own "no background network calls
     //unless you opt in" convention - a startup check is still just a GitHub API
