@@ -20,6 +20,10 @@
 - **Toolbar: Open Folder… sits right of Open… by default.** It was always available under View >
   Customize Toolbar, but wasn't switched on. Existing settings get it added once, next to Open; if you
   remove it afterwards it stays removed.
+- **Fixed: Ctrl+A after opening a folder.** Ctrl+A only selected every open file when the file list
+  already had focus, and after Open or Open Folder focus was still on the button or menu used. It now
+  selects every open file from anywhere except a text field (where it still selects the text), and
+  moves focus to the file list so the arrow keys and Delete work straight after.
 
 ### 3.2.1 - 29/11/2026
 
