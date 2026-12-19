@@ -11,8 +11,9 @@ edits without installing anything. See [`cbzLite/`](cbzLite/) for what it can an
 
 A metadata editor for comic book archives. cbzLab opens CBZ and CBR files, lets you
 view and edit the `ComicInfo.xml` metadata inside them (single files or whole
-batches at once, with undo), and writes changes back safely - saving never alters the
-page images. (The optional Combine Archives and Trim Branding Footers tools do work on
+batches at once, with undo), and writes changes back safely and quickly - even over a
+network share - and saving never alters the page images. You can also pick any page as a
+book's cover from a strip of its pages. (The optional Combine Archives and Trim Branding Footers tools do work on
 pages, but only ever write a new file and leave the original untouched.) It can also look books up on ComicVine, find and replace across a
 library, and rename files from their metadata.
 
@@ -31,6 +32,10 @@ one.)
 <p>
   <img src="docs/screenshots/editor-solarized-dark.png" width="49%" alt="cbzLab's editor, Solarized Dark theme">
   <img src="docs/screenshots/gridview-synthwave-dark.png" width="49%" alt="cbzLab's grid view, Synthwave Dark theme">
+</p>
+<p>
+  <img src="docs/screenshots/pagestrip-catppuccin-mocha.png" width="49%" alt="cbzLab's page strip, with page 3 chosen as the cover, Catppuccin Mocha theme">
+  <img src="docs/screenshots/batch-github-light.png" width="49%" alt="cbzLab's batch editing, GitHub Light theme">
 </p>
 
 More screenshots, across a wider range of the built-in themes, are in the
