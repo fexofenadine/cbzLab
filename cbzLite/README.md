@@ -35,6 +35,8 @@ For development without building, serve the repo root over http (`py -m http.ser
 - `js/filenameguess.js` - port of `FilenameGuessService.cs`
 - `js/summaryheader.js` - port of `SummaryHeaderParser.cs`
 - `js/archive.js` - port of the cbz parts of `ArchiveService.cs`
+- `js/csvexport.js` - port of `CsvExport.cs`
+- `js/toolbaricons.js` - the desktop's toolbar icons (Fluent UI System Icons, MIT) as inline svg
 - `js/model.js` - port of `ComicFileViewModel.cs`
 - `js/app.js` - the ui, standing in for `MainWindow` and `MainViewModel`
 - `test/parity/` - json cases run against both editions, so the ports can't drift from the

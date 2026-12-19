@@ -11,10 +11,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const lite = path.join(here, "..");
 const read = (p) => readFileSync(p, "utf-8");
 
-for (const name of ["schema.js", "validation.js", "datefield.js", "filenameguess.js", "summaryheader.js"])
+for (const name of ["schema.js", "validation.js", "datefield.js", "filenameguess.js", "summaryheader.js", "csvexport.js"])
     runInThisContext(read(path.join(lite, "js", name)), { filename: name });
 
-const { LiteSchema, LiteValidation, LiteDate, LiteGuess, LiteSummaryHeader } = globalThis;
+const { LiteSchema, LiteValidation, LiteDate, LiteGuess, LiteSummaryHeader, LiteCsv } = globalThis;
 const schema = new LiteSchema.Schema(JSON.parse(read(path.join(lite, "..", "cbzLab", "Assets", "schema.json"))));
 const fixture = (name) => JSON.parse(read(path.join(here, "parity", name)));
 
@@ -58,4 +58,12 @@ test("summary header parsing matches the shared fixtures", () => {
         }
         assert.deepEqual(header, { publisher: c.publisher, year: c.year, summary: c.rest }, label);
     }
+});
+
+test("csv export matches the shared fixtures", () => {
+    const doc = fixture("csv.json");
+    for (const c of doc.quote)
+        assert.equal(LiteCsv.quote(c.value), c.expected, JSON.stringify(c.value));
+    const files = doc.build.files.map((f) => ({ name: f.name, path: f.path, getValue: (tag) => f.values[tag] || "" }));
+    assert.equal(LiteCsv.build(files, doc.build.columns), doc.build.expected);
 });

@@ -71,6 +71,90 @@
         return el.children.length === 0;
     }
 
+    //not an element: the page marked Type="FrontCover" in <Pages>, as its 0-based Image index, carried with
+    //the flat values (as in ComicInfoXml.cs) so a cover choice is an ordinary edit. '@' can't start an
+    //element name, so it never meets a real tag
+    const FRONT_COVER_TAG = "@FrontCover";
+    const FRONT_COVER = "FrontCover";
+
+    function isPseudoTag(tag) {
+        return tag.startsWith("@");
+    }
+
+    function pageElements(rootEl) {
+        const pages = childElements(rootEl).find((e) => e.localName === "Pages");
+        return pages ? childElements(pages).filter((e) => e.localName === "Page") : [];
+    }
+
+    function imageIndex(page) {
+        const v = page.getAttribute("Image");
+        return v !== null && /^\d+$/.test(v) ? Number(v) : null;
+    }
+
+    //Type is a space-separated list ("FrontCover Story" is allowed)
+    function pageTypes(page) {
+        return (page.getAttribute("Type") || "").split(" ").filter((t) => t.length > 0);
+    }
+
+    //the first page carrying the mark wins
+    function findFrontCover(rootEl) {
+        for (const page of pageElements(rootEl)) {
+            const index = imageIndex(page);
+            if (pageTypes(page).includes(FRONT_COVER) && index !== null)
+                return index;
+        }
+        return null;
+    }
+
+    //moves the mark to page `value` ("" removes it). Only the mark moves: every other page entry and
+    //attribute a tagger wrote is kept. A page with no entry gets a minimal one; an entry left with only
+    //its Image is dropped again, and so is a Pages element left empty
+    function setFrontCover(doc, rootEl, value) {
+        const target = /^\d+$/.test(value) ? Number(value) : null;
+        if (findFrontCover(rootEl) === target)
+            return;
+
+        const ns = rootEl.namespaceURI;
+        const make = (name) => (ns ? doc.createElementNS(ns, name) : doc.createElement(name));
+        let pages = childElements(rootEl).find((e) => e.localName === "Pages");
+
+        for (const page of pageElements(rootEl)) {
+            if (!pageTypes(page).includes(FRONT_COVER))
+                continue;
+            const rest = pageTypes(page).filter((t) => t !== FRONT_COVER);
+            if (rest.length > 0)
+                page.setAttribute("Type", rest.join(" "));
+            else
+                page.removeAttribute("Type");
+            if (Array.from(page.attributes).every((a) => a.localName === "Image"))
+                page.remove();
+        }
+
+        if (target !== null) {
+            if (!pages) {
+                pages = make("Pages");
+                insertInSchemaOrder(rootEl, pages);
+            }
+            const existing = childElements(pages).find((e) => e.localName === "Page" && imageIndex(e) === target);
+            if (existing) {
+                existing.setAttribute("Type", [FRONT_COVER, ...pageTypes(existing)].join(" "));
+            } else {
+                const entry = make("Page");
+                entry.setAttribute("Image", String(target));
+                entry.setAttribute("Type", FRONT_COVER);
+                //kept in Image order, as taggers write them
+                const after = childElements(pages).find((e) => e.localName === "Page" && (imageIndex(e) ?? -1) > target);
+                if (after)
+                    pages.insertBefore(entry, after);
+                else
+                    pages.appendChild(entry);
+            }
+        }
+
+        if (pages && childElements(pages).length === 0 && pages.parentNode)
+            pages.remove();
+    }
+
     //first occurrence wins, matching build(), which edits the first matching element
     function parse(bytes) {
         const values = new Map();
@@ -83,6 +167,9 @@
             if (isLeaf(el) && !values.has(el.localName))
                 values.set(el.localName, el.textContent);
         }
+        const cover = findFrontCover(doc.documentElement);
+        if (cover !== null)
+            values.set(FRONT_COVER_TAG, String(cover));
         return values;
     }
 
@@ -112,6 +199,10 @@
         const ns = rootEl.namespaceURI;
 
         for (const [tag, value] of values) {
+            if (tag === FRONT_COVER_TAG) {
+                setFrontCover(doc, rootEl, value);
+                continue;
+            }
             const el = childElements(rootEl).find((e) => e.localName === tag && isLeaf(e));
             if (!value) {
                 if (el)
@@ -189,5 +280,5 @@
         return new TextDecoder("utf-8").decode(build(originalBytes, values));
     }
 
-    root.LiteComicInfo = { parse, build, isUnreadable, toDisplayString };
+    root.LiteComicInfo = { parse, build, isUnreadable, toDisplayString, FRONT_COVER_TAG, isPseudoTag };
 })(typeof window !== "undefined" ? window : globalThis);

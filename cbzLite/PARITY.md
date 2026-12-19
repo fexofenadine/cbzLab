@@ -14,7 +14,7 @@ Keep this up to date when either edition gains or changes a feature.
 | Save (Ctrl+S) | Same | Saves in place in Chrome/Edge; elsewhere the edited copy is downloaded |
 | Save As… (Ctrl+Shift+S) | Same, CBZ only | |
 | Save All (Ctrl+Alt+S) | Same | No per-file format picker, since there's only CBZ |
-| Export List as CSV… | Not included | Not yet built for cbzLite |
+| Export List as CSV… | Same | Downloads `cbzLite-list.csv` |
 | Revert | Same | Files opened without a handle revert to their last opened or saved state |
 | Remove from List | Same | |
 | Close (Ctrl+W) | Same, menu only | Browsers keep Ctrl+W for closing the tab |
@@ -71,9 +71,9 @@ Keep this up to date when either edition gains or changes a feature.
 | File list filter, sort, multi-select, Delete, row ✕ | Same | |
 | File list menu: Open Containing Folder | Desktop only | A page can't open folders |
 | Drag and drop to open | Same | |
-| Page strip and Set as Cover | Not included | Not yet built for cbzLite; a FrontCover mark the desktop wrote is kept when cbzLite saves |
-| Warning before saving over a book changed on disk | Not included | |
-| Icon toolbar | Not included | cbzLite's toolbar keeps its text buttons |
+| Page strip and Set as Cover | Same | Hidden on narrow and short screens, with the editor header |
+| Warning before saving over a book changed on disk | Same, where it can be checked | Only books opened with edit access (Chrome/Edge); a download-style save overwrites nothing |
+| Icon toolbar | Same | Same Fluent icons; Settings turns them back into text |
 | Unreadable ComicInfo.xml warning | Same | |
 | Autosave and crash recovery | Not included | The browser warns before leaving with unsaved changes |
 | Settings backup export/import | Not included | Preferences live in the browser's storage |
@@ -83,4 +83,5 @@ Keep this up to date when either edition gains or changes a feature.
 
 `test/parity/` holds cases run against both editions - by `ParityFixtureTests` in `cbzLab.Tests` and
 by `node --test cbzLite/test/` - for validation messages, date parsing and display, filename guessing,
-and summary header detection.
+summary header detection, CSV export, and the FrontCover cover mark. The FrontCover cases need a DOM, so
+they run in the browser rather than under node; the same file is what `ParityFixtureTests` checks on the desktop.

@@ -2,7 +2,7 @@
 (function () {
     "use strict";
 
-    const VERSION = "0.5.2";
+    const VERSION = "0.6.0";
     const DESKTOP_URL = "https://github.com/fexofenadine/cbzLab/releases";
     const SITE_URL = "https://fexofenadine.github.io/cbzLab/lite/";
     const SETTINGS_KEY = "cbzlite.settings";
@@ -47,6 +47,10 @@
         compactDensity: false,
         clearFilterOnOpen: false,
         gridColumns: ["Series", "Number", "Writer", "Publisher"],
+        //the editor's page strip was left open, so it opens again
+        showPageStrip: false,
+        //toolbar buttons as icons, their names on hover; off gives the text buttons
+        toolbarIcons: true,
         toolbarButtons: ["Open", "Save", "SaveAll", "Remove", "Revert", "CopyXml", "PasteXml", "AllFields", "Extras", "GridView"],
     };
 
@@ -248,6 +252,8 @@
                     Object.assign(node.dataset, v);
                 else if (k.startsWith("on"))
                     node.addEventListener(k.slice(2), v);
+                else if (k.startsWith("aria-"))
+                    node.setAttribute(k, v);
                 else if (v !== undefined && v !== null && v !== false)
                     node[k] = v;
             }
@@ -382,6 +388,8 @@
         img.hidden = !file.coverUrl;
         if (file.coverUrl)
             img.src = file.coverUrl;
+        $("pagesToggle").setAttribute("aria-pressed", String(!!state.settings.showPageStrip));
+        updatePageStrip();
     }
 
     function renderBatchPanel() {
@@ -654,6 +662,7 @@
         const wasDirty = file.isDirty;
         for (const tag of tags)
             file.revertField(tag);
+        syncCover(file);
         for (const tag of tags)
             refreshRow(tag);
         refreshFileRow(file);
@@ -924,6 +933,7 @@
                     rawXml: result.xml,
                     values,
                     pageCount: result.pageCount,
+                    pages: result.pages,
                     coverEntry: result.coverEntry,
                 });
                 //seeded into the baseline, so filling an empty Page Count never marks a file unsaved by itself
@@ -985,6 +995,152 @@
         }
     }
 
+    //---------------------------------------------------------------- page strip and cover choice
+
+    let stripFile = null;
+    let stripToken = 0;
+    let stripSelected = -1;
+
+    //the cover thumbnail follows the book's current choice, saved or not. a no-op when it didn't change
+    function syncCover(file) {
+        const entry = LiteArchive.pickCover(file.pages, file.coverChoice, state.settings.coverSource);
+        if (entry === file.coverEntry)
+            return;
+        file.coverEntry = entry;
+        if (file.coverUrl)
+            URL.revokeObjectURL(file.coverUrl);
+        file.coverUrl = null;
+        refreshFileRow(file);
+        if (file === current())
+            renderHeader();
+        loadCovers([file]);
+    }
+
+    //shown for one book at a time, under its header; hidden, it lets go of every thumbnail. the header
+    //is display:none on narrow and short screens, and the strip goes with it
+    function updatePageStrip() {
+        const file = isBatch() ? null : current();
+        const roomForIt = getComputedStyle($("pagesToggle")).display !== "none";
+        const show = !!file && state.settings.showPageStrip && roomForIt;
+        $("pageStrip").hidden = !show;
+        if (!show) {
+            stripToken++;
+            stripFile = null;
+            $("pageStripList").replaceChildren();
+            return;
+        }
+        if (file === stripFile) {
+            markStripCover();
+            return;
+        }
+        stripFile = file;
+        stripSelected = -1;
+        loadStrip(file, ++stripToken);
+    }
+
+    //one page at a time, so a big book never holds every page's raw bytes at once; stops the moment the
+    //strip is closed or another book is shown. thumbnails are small canvases, not the full pages
+    async function loadStrip(file, token) {
+        const list = $("pageStripList");
+        list.replaceChildren();
+        const total = file.pages.length;
+        $("pageStripStatus").textContent = total === 0 ? "No pages found" : `${total} pages`;
+        const canvases = file.pages.map((_, i) => {
+            const canvas = el("canvas", { width: 80, height: 120 });
+            list.append(el("div", {
+                class: "page-thumb", dataset: { index: String(i) },
+                onclick: () => { stripSelected = i; markStripCover(); },
+                ondblclick: () => { stripSelected = i; onSetCover(); },
+            }, canvas, el("div", { class: "page-caption" }, String(i + 1))));
+            return canvas;
+        });
+        markStripCover();
+        for (let i = 0; i < total; i++) {
+            if (token !== stripToken)
+                return;
+            try {
+                const bytes = await LiteZip.readEntry(file.source, file.pages[i]);
+                const bitmap = await createImageBitmap(new Blob([bytes]), { resizeWidth: 160, resizeQuality: "medium" });
+                if (token !== stripToken) {
+                    bitmap.close();
+                    return;
+                }
+                const ctx = canvases[i].getContext("2d");
+                const scale = Math.min(canvases[i].width / bitmap.width, canvases[i].height / bitmap.height);
+                const w = bitmap.width * scale;
+                const h = bitmap.height * scale;
+                ctx.drawImage(bitmap, (canvases[i].width - w) / 2, (canvases[i].height - h) / 2, w, h);
+                bitmap.close();
+            } catch {
+                //an undecodable page stays a blank slot
+            }
+        }
+    }
+
+    function markStripCover() {
+        const file = stripFile;
+        if (!file)
+            return;
+        const chosen = /^\d+$/.test(file.coverChoice) ? Number(file.coverChoice) : -1;
+        for (const thumb of $("pageStripList").children) {
+            const i = Number(thumb.dataset.index);
+            thumb.classList.toggle("cover", i === chosen);
+            thumb.classList.toggle("selected", i === stripSelected);
+            thumb.lastChild.textContent = i === chosen ? `${i + 1} · Cover` : String(i + 1);
+        }
+        $("setCoverButton").disabled = stripSelected < 0 || stripSelected === chosen;
+        $("clearCoverButton").disabled = chosen < 0;
+    }
+
+    function setCoverChoice(file, page) {
+        const wasDirty = file.isDirty;
+        file.setValue(LiteComicInfo.FRONT_COVER_TAG, page === null ? "" : String(page));
+        syncCover(file);
+        markStripCover();
+        refreshFileRow(file);
+        updateStatus();
+        if (wasDirty !== file.isDirty && state.settings.sortMode === "modified") {
+            refreshDisplayed();
+            renderFileList();
+        }
+        setStatus(page === null
+            ? `${file.name}: cover back to the default page`
+            : `${file.name}: page ${page + 1} set as the cover`);
+    }
+
+    function onSetCover() {
+        if (stripFile && stripSelected >= 0)
+            setCoverChoice(stripFile, stripSelected);
+    }
+
+    function onClearCover() {
+        if (stripFile)
+            setCoverChoice(stripFile, null);
+    }
+
+    function onTogglePages() {
+        state.settings.showPageStrip = !state.settings.showPageStrip;
+        saveSettings();
+        renderHeader();
+    }
+
+    //---------------------------------------------------------------- export
+
+    //the list as currently filtered and sorted, with the grid's columns; values as shown, unsaved edits included
+    function onExportCsv() {
+        if (state.displayed.length === 0) {
+            setStatus("Nothing to export - open some files first");
+            return;
+        }
+        const columns = state.settings.gridColumns.map((tag) => {
+            const field = state.schema.byTag.get(tag);
+            return { tag, label: field ? field.label : tag };
+        });
+        const csv = LiteCsv.build(state.displayed, columns);
+        download(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }), "cbzLite-list.csv");
+        setStatus(`Exported ${state.displayed.length} book${state.displayed.length === 1 ? "" : "s"} to cbzLite-list.csv`);
+    }
+
     //---------------------------------------------------------------- saving
 
     //batch mode saves every dirty selected file; single-file mode saves the current one
@@ -1024,11 +1180,38 @@
         for (const f of files)
             inPlace.set(f, await canWriteInPlace(f));
 
+        //a book another program changed since it was opened: saving would replace that program's changes
+        //to its metadata, so ask first. Only a book with a handle can be checked - a download-style save
+        //overwrites nothing
+        const fresh = new Map();
+        for (const f of files) {
+            if (!inPlace.get(f))
+                continue;
+            try {
+                const now = await f.handle.getFile();
+                if (f.changedOnDisk(now))
+                    fresh.set(f, now);
+            } catch {
+                //a file that can't be read here will say so when the save itself fails
+            }
+        }
+        if (fresh.size > 0
+            && !(await showConfirm("Changed on disk",
+                "These files were changed by another program after cbzLite opened them. Saving replaces their "
+                + "metadata with what's here:\n\n" + [...fresh.keys()].map((f) => f.name).join("\n")
+                + "\n\nCancel and use Revert to see the other version first.", "Save Anyway")))
+            return false;
+
         const failures = [];
         const saved = [];
         const downloaded = [];
         for (const file of files) {
             try {
+                //the old snapshot can no longer be read once the file changed, so build on the current archive
+                if (fresh.has(file)) {
+                    file.source = fresh.get(file);
+                    file.entries = await LiteZip.list(file.source);
+                }
                 const xml = LiteComicInfo.build(file.rawXml, file.buildWriteValues());
                 const blob = await LiteArchive.save(file.source, file.entries, xml);
                 if (inPlace.get(file)) {
@@ -1265,7 +1448,7 @@
     //unknown ids are skipped; desktop-only ones show dimmed and explain themselves
     function renderToolbar() {
         const panel = $("toolbarPanel");
-        const ids = state.settings.toolbarButtons.join("|");
+        const ids = state.settings.toolbarButtons.join("|") + (state.settings.toolbarIcons ? "|icons" : "");
         if (panel.dataset.ids === ids)
             return;
         panel.dataset.ids = ids;
@@ -1285,24 +1468,34 @@
     }
 
     function toolbarButton(def) {
+        const icon = state.settings.toolbarIcons ? LiteToolbarIcons.svg(def.id) : null;
+        //an icon button's name is its label, with what it does beneath, as in the desktop's tooltip
+        const named = (props) => {
+            if (!icon)
+                return props;
+            return { ...props, "aria-label": def.label, title: props.title ? `${def.label}\n${props.title}` : def.label };
+        };
         if (def.lite === "desktop") {
-            return el("button", {
-                class: "toolflat desktop-only",
+            return el("button", named({
+                class: "toolflat desktop-only" + (icon ? " icon" : ""),
                 type: "button",
                 title: "Desktop app only - click to see why",
                 dataset: { desktop: def.id },
-            }, { Combine: "Combine…", TrimFooters: "Trim Footers…" }[def.id] || def.label);
+            }), icon || { Combine: "Combine…", TrimFooters: "Trim Footers…" }[def.id] || def.label);
         }
-        const props = { class: "toolflat" + (def.check ? " toggle" : ""), type: "button", title: def.tip, dataset: { action: def.action } };
+        const props = named({
+            class: "toolflat" + (def.check ? " toggle" : "") + (icon ? " icon" : ""),
+            type: "button", title: def.tip, dataset: { action: def.action },
+        });
         if (def.check)
             props.dataset.check = def.check;
         if (def.id === "SaveAll") {
             return el("button", props, el("span", { class: "toolflat-content" },
-                "Save All", el("span", { class: "dirty-badge", hidden: true, dataset: { badge: "" } })));
+                icon || "Save All", el("span", { class: "dirty-badge", hidden: true, dataset: { badge: "" } })));
         }
         //the desktop's shorter toolbar captions
         const caption = { CopyXml: "Copy XML", PasteXml: "Paste XML", ExtractSummaryHeader: "Extract Pub/Year" }[def.id] || def.label;
-        return el("button", props, caption);
+        return el("button", props, icon || caption);
     }
 
     //---------------------------------------------------------------- selection helpers
@@ -1616,7 +1809,7 @@
                     draw();
                 };
                 return el("div", { class: "toolbar-row" },
-                    el("label", { class: "check" }, box, row.def.label, note ? el("span", { class: "row-note" }, ` (${note})`) : null),
+                    el("label", { class: "check" }, box, LiteToolbarIcons.svg(row.def.id), row.def.label, note ? el("span", { class: "row-note" }, ` (${note})`) : null),
                     el("button", { class: "button small", type: "button", disabled: i === 0, title: "Move up", onclick: () => move(-1) }, "▲"),
                     el("button", { class: "button small", type: "button", disabled: i === rows.length - 1, title: "Move down", onclick: () => move(1) }, "▼"));
             }));
@@ -1650,6 +1843,7 @@
         $("setShowExtra").checked = s.showExtraFieldsDefault;
         $("setAutoPage").checked = s.autoPageCount;
         $("setAutoSelect").checked = s.autoSelectFirstOnOpen;
+        $("setToolbarIcons").checked = s.toolbarIcons;
         $("setClearFilter").checked = s.clearFilterOnOpen;
         $("setLiveValidation").value = ["blur", "off"].includes(s.liveValidationMode) ? s.liveValidationMode : "keystroke";
 
@@ -1682,6 +1876,7 @@
                 showExtraFieldsDefault: $("setShowExtra").checked,
                 autoPageCount: $("setAutoPage").checked,
                 autoSelectFirstOnOpen: $("setAutoSelect").checked,
+                toolbarIcons: $("setToolbarIcons").checked,
                 clearFilterOnOpen: $("setClearFilter").checked,
                 liveValidationMode: $("setLiveValidation").value,
             });
@@ -1785,14 +1980,16 @@
                 registerExtrasFrom(values.keys());
                 file.reloadFrom({
                     source: fresh, entries: result.entries, rawXml: result.xml, values,
-                    pageCount: result.pageCount, coverEntry: result.coverEntry,
+                    pageCount: result.pageCount, pages: result.pages, coverEntry: result.coverEntry,
                 });
                 if (file.coverUrl)
                     URL.revokeObjectURL(file.coverUrl);
                 file.coverUrl = null;
                 loadCovers([file]);
+                stripFile = null;
             } else {
                 file.revertAll();
+                syncCover(file);
             }
             afterSave();
             setStatus(`Reverted ${file.name}`);
@@ -1955,6 +2152,7 @@
         }
         registerExtrasFrom(values.keys());
         file.replaceCurrentValues(values);
+        syncCover(file);
         afterToolEdit();
         setStatus(`Metadata replaced from clipboard (${values.size} fields)`);
     }
@@ -2176,6 +2374,7 @@
         autoPageCount: onAutoPageCount,
         extractSummaryHeader: onExtractSummaryHeader,
         copyXml: onCopyXml,
+        exportCsv: onExportCsv,
         pasteXml: onPasteXml,
         findReplace: onFindReplace,
         validateAll: onValidateAll,
@@ -2436,6 +2635,9 @@
             closePopups();
             closeMenus();
         });
+        $("pagesToggle").addEventListener("click", onTogglePages);
+        $("setCoverButton").addEventListener("click", onSetCover);
+        $("clearCoverButton").addEventListener("click", onClearCover);
         $("searchBox").addEventListener("input", (e) => {
             state.search = e.target.value;
             renderEditor();
