@@ -283,6 +283,7 @@ public sealed partial class AppActions
                         //the next real edit
                         if (autoPageCount && result.ImagePageCount > 0 && file.GetValue("PageCount").Length == 0)
                             file.SeedValue("PageCount", result.ImagePageCount.ToString());
+                        file.RecordDiskStamp();
                         opened[index] = file;
                     }
                     catch (Exception ex)
@@ -451,6 +452,20 @@ public sealed partial class AppActions
                 "Converting to the new format writes a new file beside each original, and these already exist:\n\n"
                 + string.Join("\n", clashes.Select(ArchiveStorage.Current.Name))
                 + "\n\nReplace them? Nothing is saved if you cancel.", "Replace"))
+            return false;
+
+        //saved in place over a file something else has changed since it was read here: say so first
+        var changedOnDisk = await Task.Run(() => targets
+            .Where(t => !SavePlanner.IsConversion(t.File.Path, t.Dest) && t.File.ChangedOnDisk())
+            .Select(t => t.File.FileName)
+            .ToList());
+        if (changedOnDisk.Count > 0 && !await ConfirmDialog.ShowAsync(Owner, "Changed on disk",
+                (changedOnDisk.Count == 1 ? "This file was" : "These files were")
+                + " changed by another program since cbzLab opened them:\n\n"
+                + string.Join("\n", changedOnDisk)
+                + "\n\nSaving replaces their metadata with what's shown here, so anything the other program wrote "
+                + "to it is lost (their pages are kept either way). To see their version instead, cancel and use "
+                + "Revert.", "Save Anyway"))
             return false;
 
         ProgressDialog? progress = plan.Count > 1 ? new ProgressDialog("Saving files", plan.Count) : null;

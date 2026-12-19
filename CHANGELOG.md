@@ -12,6 +12,9 @@
 
 ### Unreleased
 
+- **Warns before overwriting a book changed elsewhere.** If another program (a library server such as
+  Komga or Kavita, or another tagger) changes a book after cbzLab opened it, saving now lists those
+  books and asks before replacing their metadata. Cancel and use Revert to see the other version first.
 - **Much faster saves, especially on network shares.** Saving a CBZ used to rebuild the whole archive:
   every page read and written again to change a few hundred bytes of metadata. Every cbzLab save
   leaves ComicInfo.xml as the archive's last entry, so a save now rewrites only that entry and the
