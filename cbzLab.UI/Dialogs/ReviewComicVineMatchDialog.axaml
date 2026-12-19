@@ -5,15 +5,18 @@
                 Title="Review ComicVine match"
                 DialogWidth="520" DialogHeight="560">
 
-    <Grid RowDefinitions="Auto,*,Auto" Margin="20,12,20,20">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="20,12,20,20">
         <TextBlock Grid.Row="0" x:Name="HeaderText" TextWrapping="Wrap" Margin="0,0,0,10" />
 
-        <ScrollViewer Grid.Row="1">
+        <!--ticks or clears every field below; shows a mixed mark when only some are ticked-->
+        <CheckBox Grid.Row="1" x:Name="SelectAllBox" Content="Select all fields" Margin="0,0,0,6" />
+
+        <ScrollViewer Grid.Row="2">
             <StackPanel x:Name="RowsPanel" Spacing="12" />
         </ScrollViewer>
 
         <!--wraps onto a second line where the dialog is narrow (a phone)-->
-        <WrapPanel Grid.Row="2" HorizontalAlignment="Right" Margin="0,6,-8,0">
+        <WrapPanel Grid.Row="3" HorizontalAlignment="Right" Margin="0,6,-8,0">
             <Button x:Name="ChangeSeriesButton" Content="Change Series…" Click="OnChangeSeries" Margin="0,8,8,0"
                     ToolTip.Tip="This is the wrong series: search ComicVine again and pick another" />
             <Button x:Name="CancelButton" Content="Cancel" Click="OnCancel" Margin="0,8,8,0" />
