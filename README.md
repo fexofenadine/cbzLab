@@ -11,8 +11,9 @@ edits without installing anything. See [`cbzLite/`](cbzLite/) for what it can an
 
 A metadata editor for comic book archives. cbzLab opens CBZ and CBR files, lets you
 view and edit the `ComicInfo.xml` metadata inside them (single files or whole
-batches at once, with undo), and writes changes back safely without ever touching
-the page images. It can also look books up on ComicVine, find and replace across a
+batches at once, with undo), and writes changes back safely - saving never alters the
+page images. (The optional Combine Archives and Trim Branding Footers tools do work on
+pages, but only ever write a new file and leave the original untouched.) It can also look books up on ComicVine, find and replace across a
 library, and rename files from their metadata.
 
 Built with C# / .NET 10 and **Avalonia UI**. Pre-built releases target Windows and
