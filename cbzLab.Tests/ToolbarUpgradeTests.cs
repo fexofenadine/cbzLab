@@ -1,3 +1,4 @@
+using System.Linq;
 using cbzLab.Models;
 using cbzLab.Services;
 
@@ -10,7 +11,8 @@ public class ToolbarUpgradeTests
     {
         var s = new AppSettings { ToolbarButtons = new() { "Open", "Save", "GridView" }, ToolbarVersion = 0 };
         SettingsService.UpgradeToolbar(s);
-        Assert.Equal(new[] { "Open", "OpenFolder", "Save", "GridView" }, s.ToolbarButtons);
+        Assert.Equal(1, s.ToolbarButtons.IndexOf("OpenFolder"));
+        Assert.Equal("Open", s.ToolbarButtons[0]);
         Assert.Equal(SettingsService.CurrentToolbarVersion, s.ToolbarVersion);
     }
 
@@ -32,11 +34,31 @@ public class ToolbarUpgradeTests
     }
 
     [Fact]
-    public void A_toolbar_without_Open_gets_it_first()
+    public void An_older_toolbar_gains_every_default_button_in_default_order()
+    {
+        var s = new AppSettings { ToolbarButtons = new() { "Open", "Save", "GridView" }, ToolbarVersion = 1 };
+        SettingsService.UpgradeToolbar(s);
+        Assert.Equal(new[] { "Open", "Save" }, s.ToolbarButtons.Where(b => b is "Open" or "Save"));
+        foreach (var id in new AppSettings().ToolbarButtons.Where(b => b != "OpenFolder"))
+            Assert.Contains(id, s.ToolbarButtons);
+        //ViewXml lands before Grid View, as in the default order
+        Assert.True(s.ToolbarButtons.IndexOf("ViewXml") < s.ToolbarButtons.IndexOf("GridView"));
+        Assert.True(s.ToolbarButtons.IndexOf("Combine") < s.ToolbarButtons.IndexOf("TrimFooters"));
+    }
+
+    [Fact]
+    public void Every_default_button_is_in_the_catalog_and_has_an_icon()
+    {
+        foreach (var id in new AppSettings().ToolbarButtons)
+            Assert.True(ToolbarIcons.PathData.ContainsKey(id), id);
+    }
+
+    [Fact]
+    public void A_toolbar_without_Open_gets_Open_and_Open_Folder_first()
     {
         var s = new AppSettings { ToolbarButtons = new() { "Save" }, ToolbarVersion = 0 };
         SettingsService.UpgradeToolbar(s);
-        Assert.Equal(new[] { "OpenFolder", "Save" }, s.ToolbarButtons);
+        Assert.Equal(new[] { "Open", "OpenFolder", "Save" }, s.ToolbarButtons.Take(3));
     }
 
     [Fact]

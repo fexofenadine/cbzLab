@@ -78,6 +78,7 @@
                               IsChecked="{Binding ShowAllFields, Mode=OneWay}" Click="OnToggleShowAllFields" />
                     <MenuItem Header="Show Extra Fields" ToggleType="CheckBox"
                               IsChecked="{Binding ShowExtraFields, Mode=OneWay}" Click="OnToggleShowExtraFields" />
+                    <MenuItem Header="View Raw XML…" Click="OnViewRawXml" />
                     <Separator />
                     <MenuItem Header="Choose Grid Columns…" Click="OnChooseColumns" />
                     <Separator />

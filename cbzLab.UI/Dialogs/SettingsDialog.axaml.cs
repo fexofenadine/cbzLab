@@ -130,7 +130,6 @@ public partial class SettingsDialog : DialogBase
         ComicVineRevealPanel.IsVisible = s.ComicVineEnabled;
 
         CheckForUpdatesOnStartupCheck.IsChecked = s.CheckForUpdatesOnStartup;
-        AutoUpdateEnabledCheck.IsChecked = s.AutoUpdateEnabled;
     }
 
     private void OnSave(object? sender, RoutedEventArgs e)
@@ -207,7 +206,6 @@ public partial class SettingsDialog : DialogBase
         s.ComicVineApiKey = (ApiKeyBox.Text ?? "").Trim();
         s.ComicVineAlwaysReview = AlwaysReviewCheck.IsChecked == true;
         s.CheckForUpdatesOnStartup = CheckForUpdatesOnStartupCheck.IsChecked == true;
-        s.AutoUpdateEnabled = AutoUpdateEnabledCheck.IsChecked == true;
         _settings.Save();
     }
 
