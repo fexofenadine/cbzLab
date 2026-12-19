@@ -17,6 +17,9 @@
   ComicVine review dialogs (single book and batch) now have a box above the list that ticks every
   field, or clears them all if they are already all ticked. It shows the usual half-filled mark when
   only some are ticked, and updates as you tick or untick individual fields.
+- **Toolbar: Open Folder… sits right of Open… by default.** It was always available under View >
+  Customize Toolbar, but wasn't switched on. Existing settings get it added once, next to Open; if you
+  remove it afterwards it stays removed.
 
 ### 3.2.1 - 29/11/2026
 

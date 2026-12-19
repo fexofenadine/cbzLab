@@ -147,8 +147,23 @@ public class SettingsService
         File.Move(temp, path, overwrite: true);
     }
 
-    public void Load() =>
+    public void Load()
+    {
         Settings = JsonFileStore.Load(SettingsPath, _log, StoreJson.Default.AppSettings, () => new AppSettings());
+        UpgradeToolbar(Settings);
+    }
+
+    public const int CurrentToolbarVersion = 1;
+
+    //a settings file saved before a button joined the default toolbar gets that button once, beside
+    //the one it belongs with. version 1: Open Folder, right of Open
+    public static void UpgradeToolbar(AppSettings settings)
+    {
+        var buttons = settings.ToolbarButtons;
+        if (settings.ToolbarVersion < 1 && !buttons.Contains("OpenFolder"))
+            buttons.Insert(buttons.IndexOf("Open") + 1, "OpenFolder");
+        settings.ToolbarVersion = CurrentToolbarVersion;
+    }
 
     public void Save() => JsonFileStore.Save(SettingsPath, Settings, StoreJson.Default.AppSettings, _log);
 
