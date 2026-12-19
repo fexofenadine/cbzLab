@@ -65,7 +65,11 @@ public partial class MainView : UserControl
         _theme.ThemeChanged += UpdateElementTheme;
         _theme.Apply(_settings.Settings.Theme);
         _actions.RecentFilesChanged += (_, _) => BuildRecentMenu();
-        _actions.SettingsApplied += (_, _) => BuildThemeMenu();
+        _actions.SettingsApplied += (_, _) =>
+        {
+            BuildThemeMenu();
+            RebuildToolbar();
+        };
         _actions.SelectRequested += file => FileList.SelectedItem = file;
         _actions.EditRequested += SwitchToEditorForSelection;
 
@@ -810,7 +814,50 @@ public partial class MainView : UserControl
     private Control BuildToolbarSeparator() =>
         new Border { Width = 1, Margin = new Thickness(6, 4), Background = GetThemeBrush("ThSep") };
 
-    private Control? BuildToolbarButtonControl(string id) => id switch
+    private Control? BuildToolbarButtonControl(string id) => WithIcon(id, BuildTextToolbarButton(id));
+
+    //swaps a toolbar button's text for its icon (Settings > Show toolbar buttons as icons, on by default). the label moves into the tooltip (above
+    //the existing description) and into the accessible name, so screen readers still announce it.
+    //the save dot and save-all count badge sit over the icon's top-right corner
+    private Control? WithIcon(string id, Control? control)
+    {
+        if (!_settings.Settings.ToolbarIcons)
+            return control;
+        if (control is not ContentControl button || !ToolbarIcons.PathData.TryGetValue(id, out var data))
+            return control;
+
+        var label = Array.Find(ToolbarCatalog, d => d.Id == id).Label;
+        var icon = new PathIcon { Data = Geometry.Parse(data), Width = 20, Height = 20 };
+
+        if (button.Content is StackPanel { Children.Count: 2 } withBadge)
+        {
+            var badge = withBadge.Children[1];
+            withBadge.Children.Clear();
+            badge.HorizontalAlignment = HorizontalAlignment.Right;
+            badge.VerticalAlignment = VerticalAlignment.Top;
+            badge.Margin = badge is TextBlock ? new Thickness(0, -9, -5, 0) : new Thickness(0, -7, -11, 0);
+            var overlay = new Grid();
+            overlay.Children.Add(icon);
+            overlay.Children.Add(badge);
+            button.Content = overlay;
+        }
+        else
+        {
+            button.Content = icon;
+        }
+
+        var description = ToolTip.GetTip(button) as string;
+        var tip = new StackPanel { Spacing = 2 };
+        tip.Children.Add(new TextBlock { Text = label, FontWeight = FontWeight.SemiBold });
+        if (!string.IsNullOrEmpty(description))
+            tip.Children.Add(new TextBlock { Text = description, Opacity = 0.8 });
+        ToolTip.SetTip(button, tip);
+        Avalonia.Automation.AutomationProperties.SetName(button, label);
+        button.Padding = new Thickness(8, 6);
+        return button;
+    }
+
+    private Control? BuildTextToolbarButton(string id) => id switch
     {
         "Open" => MakeToolButton("Open…", OnOpen, "Open archives"),
         "OpenFolder" => MakeToolButton("Open Folder…", OnOpenFolder,

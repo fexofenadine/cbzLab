@@ -53,6 +53,7 @@
                 <CheckBox x:Name="CompactCheck" Content="Compact spacing (fits more on screen)" />
                 <CheckBox x:Name="ShowAllCheck" Content="Show all fields by default" />
                 <CheckBox x:Name="ShowExtraCheck" Content="Show extra fields by default" />
+                <CheckBox x:Name="ToolbarIconsCheck" Content="Show toolbar buttons as icons (hover over one for its name)" />
 
                 <StackPanel x:Name="DefaultFormatPanel" Spacing="4">
                     <TextBlock Text="Default save format" />

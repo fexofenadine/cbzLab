@@ -125,6 +125,10 @@ public class AppSettings
     [JsonPropertyName("toolbar_version")]
     public int ToolbarVersion { get; set; }
 
+    //toolbar buttons as icons, their names in a tooltip; off shows the older text buttons
+    [JsonPropertyName("toolbar_icons")]
+    public bool ToolbarIcons { get; set; } = true;
+
     //off by default, matching ComicVineEnabled's own "no background network calls
     //unless you opt in" convention - a startup check is still just a GitHub API
     //read, not itself an update

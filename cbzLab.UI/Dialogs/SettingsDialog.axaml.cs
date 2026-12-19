@@ -112,6 +112,7 @@ public partial class SettingsDialog : DialogBase
         CompactCheck.IsChecked = s.CompactDensity;
         ShowAllCheck.IsChecked = s.ShowAllFieldsDefault;
         ShowExtraCheck.IsChecked = s.ShowExtraFieldsDefault;
+        ToolbarIconsCheck.IsChecked = s.ToolbarIcons;
         FormatCombo.SelectedIndex = s.DefaultSaveFormat.Equals("cbr", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         ConfirmBatchCheck.IsChecked = s.ConfirmBatchSave;
         AutoPageCheck.IsChecked = s.AutoPageCount;
@@ -189,6 +190,7 @@ public partial class SettingsDialog : DialogBase
         s.CompactDensity = CompactCheck.IsChecked == true;
         s.ShowAllFieldsDefault = ShowAllCheck.IsChecked == true;
         s.ShowExtraFieldsDefault = ShowExtraCheck.IsChecked == true;
+        s.ToolbarIcons = ToolbarIconsCheck.IsChecked == true;
         s.DefaultSaveFormat = FormatCombo.SelectedIndex == 1 ? "cbr" : "cbz";
         s.ConfirmBatchSave = ConfirmBatchCheck.IsChecked == true;
         s.AutoPageCount = AutoPageCheck.IsChecked == true;
@@ -423,7 +425,7 @@ internal readonly record struct AppSettingsSnapshot(
     string DefaultSaveFormat, bool ConfirmBatchSave, bool AutoPageCount, int MaxRecentFiles,
     bool AutoSelectFirstOnOpen, bool ClearFilterOnOpen, string LiveValidationMode, int MaxRecentValues,
     string RarToolPath, bool ComicVineEnabled, string ComicVineApiKey, bool ComicVineAlwaysReview,
-    bool CheckForUpdatesOnStartup, bool AutoUpdateEnabled, string AndroidColours)
+    bool CheckForUpdatesOnStartup, bool AutoUpdateEnabled, string AndroidColours, bool ToolbarIcons)
 {
     public AppSettingsSnapshot(Models.AppSettings s) : this(
         s.Theme, s.EditorFontSize, s.EditorFontFamily, s.CoverSource, s.EditorFieldsFillWidth,
@@ -431,7 +433,7 @@ internal readonly record struct AppSettingsSnapshot(
         s.DefaultSaveFormat, s.ConfirmBatchSave, s.AutoPageCount, s.MaxRecentFiles,
         s.AutoSelectFirstOnOpen, s.ClearFilterOnOpen, s.LiveValidationMode, s.MaxRecentValues,
         s.RarToolPath, s.ComicVineEnabled, s.ComicVineApiKey, s.ComicVineAlwaysReview,
-        s.CheckForUpdatesOnStartup, s.AutoUpdateEnabled, s.AndroidColours)
+        s.CheckForUpdatesOnStartup, s.AutoUpdateEnabled, s.AndroidColours, s.ToolbarIcons)
     {
     }
 }

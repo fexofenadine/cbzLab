@@ -23,6 +23,8 @@
   <ItemGroup>
     <!--help > what's new: features and changes only, updated alongside CHANGELOG.md-->
     <AvaloniaResource Include="Assets\WhatsNew.txt" />
+    <!--the toolbar icons' MIT licence travels inside every build that draws them (see ToolbarIcons.cs)-->
+    <AvaloniaResource Include="Assets\Icons\FluentSystemIcons-LICENSE.txt" />
   </ItemGroup>
 
   <ItemGroup>

@@ -12,6 +12,11 @@
 
 ### Unreleased
 
+- **Icon toolbar.** The toolbar's buttons are now icons, with each one's name (and what it does) in
+  a tooltip when you hover over it, and as its name for screen readers. The icons are Microsoft's Fluent
+  UI System Icons, drawn in the theme's own text colour, so every theme colours them. Settings > "Show
+  toolbar buttons as icons" turns them off for the text buttons. Customize Toolbar shows each button's
+  icon beside its name.
 - **Warns before overwriting a book changed elsewhere.** If another program (a library server such as
   Komga or Kavita, or another tagger) changes a book after cbzLab opened it, saving now lists those
   books and asks before replacing their metadata. Cancel and use Revert to see the other version first.

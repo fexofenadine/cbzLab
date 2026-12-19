@@ -76,7 +76,9 @@ Then run the published `cbzLab` executable - nothing needs installing.
 The code is released under the [MIT License](LICENSE). The cbzLab name, logo and
 branding artwork are not covered by it; all rights reserved. The website's fonts
 (Audiowide, Outfit, Oooh Baby) are under the SIL Open Font License, with each
-licence kept beside its font files in `site/assets/fonts/`. Other third-party
+licence kept beside its font files in `site/assets/fonts/`. The toolbar icons are
+from Microsoft's [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons)
+(MIT; licence in `cbzLab.UI/Assets/Icons/`, and built into the app). Other third-party
 libraries keep their own licences.
 
 ## Code signing policy
