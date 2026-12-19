@@ -531,6 +531,8 @@ public partial class MainView : UserControl
 
     private async void OnSaveAll(object? sender, RoutedEventArgs e) => await _actions.SaveAllAsync();
 
+    private async void OnExportCsv(object? sender, RoutedEventArgs e) => await _actions.ExportCsvAsync();
+
     private async void OnSaveAs(object? sender, RoutedEventArgs e) => await _actions.SaveAsAsync();
 
     //---------------------------------------------------------------- file lifecycle (revert/remove/close)
