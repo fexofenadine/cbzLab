@@ -10,7 +10,7 @@
 
 ## cbzLab (Avalonia)
 
-### Unreleased
+### 3.4.0 - 20/12/2026
 
 - **Toolbar groups and more buttons.** The toolbar is split into titled groups - File, Edit, Tools,
   Archive, View - with the name under each. Every button is now on by default: Undo/Redo, Search
