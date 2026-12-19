@@ -136,6 +136,15 @@ public sealed partial class AppActions
     /// </summary>
     public async Task OnShownAsync(IReadOnlyList<string> startupPaths)
     {
+        //before anything is opened, so no book is read half-saved. off the ui thread: checking a path on
+        //a share that's offline can take a while to give up
+        var restored = await Task.Run(() => Archive.RecoverInterruptedSaves());
+        if (restored.Count > 0)
+            await MessageDialog.ShowAsync(Owner, "Interrupted save undone",
+                "cbzLab was closed in the middle of saving, so these books were put back exactly as they were "
+                + "before that save:\n\n" + string.Join("\n", restored.Select(System.IO.Path.GetFileName))
+                + "\n\nThe edits themselves weren't lost: if they're in the autosave, you'll be offered them next.");
+
         if (startupPaths.Count > 0)
             await OpenPathsAsync(startupPaths.ToList());
         await OfferAutosaveRecoveryAsync();

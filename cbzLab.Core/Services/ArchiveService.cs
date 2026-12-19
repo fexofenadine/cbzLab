@@ -316,9 +316,22 @@ public class ArchiveService
             SaveAsCbr(sourcePath, destPath, xml);
     }
 
-    //rebuilds as a zip with the new xml, then atomically replaces the destination
+    //where an in-place save keeps the bytes it replaces until it has finished (see ZipTailSave)
+    public string SaveJournalDir => Path.Combine(_settings.ConfigDir, "save-journal");
+
+    /// <summary>Restores any book whose in-place save was interrupted; the paths restored.</summary>
+    public IReadOnlyList<string> RecoverInterruptedSaves() => ZipTailSave.Recover(SaveJournalDir, _log);
+
+    //a cbz saved back onto itself only rewrites its tail when it can (ZipTailSave): on a network share
+    //that's a few kilobytes instead of the whole book read and written again. otherwise it rebuilds as a
+    //zip with the new xml, then atomically replaces the destination
     private void SaveAsCbz(string sourcePath, string destPath, byte[] xml)
     {
+        if (ArchiveStorage.Current.IsFile(destPath)
+            && PathComparison.Same(Path.GetFullPath(sourcePath), Path.GetFullPath(destPath))
+            && ZipTailSave.TrySave(destPath, xml, SaveJournalDir, _log))
+            return;
+
         var tempPath = ArchiveEntries.TempFor(destPath);
         try
         {
@@ -399,7 +412,19 @@ public class ArchiveService
                 throw new InvalidOperationException(
                     $"'{Path.GetFileName(tool)}' didn't produce a RAR archive, so nothing was saved. Save as CBZ instead.");
 
-            File.Move(tempArchive, destPath, overwrite: true);
+            //the work folder is usually on another drive (or the far side of a network share), where a
+            //move is really a copy straight over the original - interrupted, it would leave it truncated.
+            //copied beside it first, then swapped in by a rename, which is atomic
+            var sibling = ArchiveEntries.TempFor(destPath);
+            try
+            {
+                File.Copy(tempArchive, sibling, overwrite: true);
+                ArchiveStorage.Current.Replace(destPath, sibling);
+            }
+            finally
+            {
+                ArchiveEntries.TryDelete(sibling, _log);
+            }
         }
         finally
         {
@@ -533,6 +558,9 @@ public class ArchiveService
     private static IEnumerable<string> BuildPackArgs(string archive) =>
         new[] { "a", "-r", "-idq", "-y", "--", archive, "*" };
 
+    //generous: repacking a large book can take a while on a slow disk
+    private static readonly TimeSpan ToolTimeout = TimeSpan.FromMinutes(10);
+
     private static void RunTool(string tool, IEnumerable<string> args, string workingDir)
     {
         var psi = new ProcessStartInfo
@@ -550,11 +578,26 @@ public class ArchiveService
         using var proc = Process.Start(psi)
             ?? throw new InvalidOperationException($"Failed to start the archive tool: {tool}");
         //both pipes drained at once: reading one to the end first deadlocks if the tool fills the
-        //other's buffer while we wait
+        //other's buffer while we wait. a tool that hangs (waiting on a prompt it can't show, say) is
+        //stopped rather than leaving the save waiting forever
+        var stdoutTask = proc.StandardOutput.ReadToEndAsync();
         var stderrTask = proc.StandardError.ReadToEndAsync();
-        var stdout = proc.StandardOutput.ReadToEnd();
-        var stderr = stderrTask.GetAwaiter().GetResult();
+        if (!proc.WaitForExit(ToolTimeout))
+        {
+            try
+            {
+                proc.Kill(entireProcessTree: true);
+            }
+            catch (InvalidOperationException)
+            {
+                //it finished just as the time ran out
+            }
+            throw new InvalidOperationException(
+                $"The archive tool didn't finish within {ToolTimeout.TotalMinutes:0} minutes, so it was stopped and nothing was saved.");
+        }
         proc.WaitForExit();
+        var stdout = stdoutTask.GetAwaiter().GetResult();
+        var stderr = stderrTask.GetAwaiter().GetResult();
 
         if (proc.ExitCode != 0)
         {

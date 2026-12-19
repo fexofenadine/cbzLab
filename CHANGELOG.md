@@ -12,6 +12,20 @@
 
 ### Unreleased
 
+- **Much faster saves, especially on network shares.** Saving a CBZ used to rebuild the whole archive:
+  every page read and written again to change a few hundred bytes of metadata. Every cbzLab save
+  leaves ComicInfo.xml as the archive's last entry, so a save now rewrites only that entry and the
+  archive's index. Measured on a NAS over SMB: a 20 MB book went from 1.3 s to 0.05 s, an 8 MB one
+  from 0.6 s to 0.06 s. The pages aren't read or rewritten at all.
+  - It edits the file in place, so the bytes it replaces are kept in a small local journal first. If
+    cbzLab is closed mid-save (a crash, a power cut, a share dropping out), the next start puts the
+    book back exactly as it was, and your edit is still offered from the autosave.
+  - Anything unusual takes the old full rebuild instead: a book where ComicInfo.xml isn't the last
+    entry (the first save fixes that), ZIP64 archives, CBR files, and Android's document storage.
+- **Fixed: a CBR save interrupted part-way could truncate the original.** The new archive was built in
+  the temp folder and moved over the original, which across drives or onto a network share is a copy
+  straight over it. It's now copied beside the original first and swapped in with a rename.
+- **The RAR tool is stopped after 10 minutes** if it hangs, instead of leaving the save waiting forever.
 - **ComicVine review: a "Select all fields" box.** The batch review leaves any field that differs
   across files unticked as a warning, so accepting several of them meant ticking each by hand. Both
   ComicVine review dialogs (single book and batch) now have a box above the list that ticks every
