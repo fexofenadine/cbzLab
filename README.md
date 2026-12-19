@@ -77,3 +77,22 @@ branding artwork are not covered by it; all rights reserved. The website's fonts
 (Audiowide, Outfit, Oooh Baby) are under the SIL Open Font License, with each
 licence kept beside its font files in `site/assets/fonts/`. Other third-party
 libraries keep their own licences.
+
+## Code signing policy
+
+We have applied to [SignPath Foundation](https://signpath.org) for free code signing of
+the Windows build. **Until that is approved, the Windows executable is not code-signed.**
+Once it is, this section will read: "Free code signing provided by
+[SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org)".
+
+- Signed builds come only from the automated GitHub Actions release workflow, built from
+  this repository's source, and every release is approved by hand before signing.
+- Roles: author, reviewer and approver are all [fexofenadine](https://github.com/fexofenadine).
+- The Android APKs are already signed with the project's own release key.
+
+## Privacy
+
+cbzLab transfers no information to other networked systems unless you ask it to.
+ComicVine lookups send your search terms to ComicVine, using your own API key. Update
+checks contact GitHub, and only run if you turn on "Check for updates on startup" or choose
+Help → Check for Updates. Your files and metadata stay on your computer.
