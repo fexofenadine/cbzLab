@@ -30,6 +30,7 @@
         <button class="menu-item" type="button" data-action="save"><span>Save</span><kbd>Ctrl+S</kbd></button>
         <button class="menu-item" type="button" data-action="saveAs"><span>Save As…</span><kbd>Ctrl+Shift+S</kbd></button>
         <button class="menu-item" type="button" data-action="saveAll"><span>Save All</span><kbd>Ctrl+Alt+S</kbd></button>
+        <button class="menu-item" type="button" data-action="exportCsv"><span>Export List as CSV…</span><kbd></kbd></button>
         <div class="menu-sep"></div>
         <button class="menu-item" type="button" data-action="revert"><span>Revert</span><kbd></kbd></button>
         <button class="menu-item" type="button" data-action="remove"><span>Remove from List</span><kbd>Del</kbd></button>
@@ -123,6 +124,19 @@
           <div class="editor-filename" id="headerName"></div>
           <div class="editor-subtitle" id="headerSubtitle"></div>
         </div>
+        <button class="textbox pages-toggle" id="pagesToggle" type="button" aria-pressed="false"
+                title="Show this book's pages, and choose which one is its cover">Pages</button>
+      </div>
+      <!--the open book's pages, on demand: reading them costs a pass over the archive-->
+      <div class="page-strip" id="pageStrip" hidden>
+        <div class="page-strip-bar">
+          <span id="pageStripStatus"></span>
+          <button class="textbox" id="setCoverButton" type="button" disabled
+                  title="Mark the selected page as this book's cover in its ComicInfo.xml. Readers that honour it show that page as the cover.">Set as Cover</button>
+          <button class="textbox" id="clearCoverButton" type="button" disabled
+                  title="Remove the cover mark, so the book's first (or last, per Settings) page is the cover again.">Use Default Cover</button>
+        </div>
+        <div class="page-strip-list" id="pageStripList"></div>
       </div>
       <input id="searchBox" class="textbox search" type="text" placeholder="Search fields…" autocomplete="off">
       <div class="tabs" id="tabs" role="tablist" hidden></div>
@@ -342,6 +356,7 @@
       <label class="check"><input type="checkbox" id="setShowAll">Show all fields by default</label>
       <label class="check"><input type="checkbox" id="setShowExtra">Show extra fields by default</label>
       <label class="check"><input type="checkbox" id="setAutoPage">Auto-detect page count on open</label>
+      <label class="check"><input type="checkbox" id="setToolbarIcons">Show toolbar buttons as icons (hover over one for its name)</label>
       <label class="check"><input type="checkbox" id="setAutoSelect">Select the first file automatically after opening</label>
       <label class="check"><input type="checkbox" id="setClearFilter">Clear the file filter when new files are opened</label>
       <label class="setting">Live field validation
@@ -385,6 +400,8 @@
 <script id="cbz-themes" type="application/json"></script>
 <script src="js/zip.js"></script>
 <script src="js/comicinfo.js"></script>
+<script src="js/csvexport.js"></script>
+<script src="js/toolbaricons.js"></script>
 <script src="js/schema.js"></script>
 <script src="js/validation.js"></script>
 <script src="js/datefield.js"></script>

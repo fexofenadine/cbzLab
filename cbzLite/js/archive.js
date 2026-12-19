@@ -74,9 +74,21 @@
         }
 
         images.sort((a, b) => naturalCompare(a.name, b.name));
-        const cover = images.length === 0 ? null : (coverSource === "last" ? images[images.length - 1] : images[0]);
         const xml = xmlEntry ? await LiteZip.readEntry(blob, xmlEntry) : null;
-        return { format, entries, xml, pageCount: images.length, coverEntry: cover };
+        //a page the book's own ComicInfo marks as its FrontCover beats the first/last setting
+        const choice = xml ? LiteComicInfo.parse(xml).get(LiteComicInfo.FRONT_COVER_TAG) || "" : "";
+        return { format, entries, xml, pageCount: images.length, pages: images, coverEntry: pickCover(images, choice, coverSource) };
+    }
+
+    //pages are natural-sorted; choice is the 0-based FrontCover index as text, "" for none. An index past
+    //the last page falls back to the default
+    function pickCover(pages, choice, coverSource) {
+        if (pages.length === 0)
+            return null;
+        const index = /^\d+$/.test(choice) ? Number(choice) : -1;
+        if (index >= 0 && index < pages.length)
+            return pages[index];
+        return coverSource === "last" ? pages[pages.length - 1] : pages[0];
     }
 
     async function readCover(blob, entry) {
@@ -96,5 +108,5 @@
         }
     }
 
-    root.LiteArchive = { read, readCover, save, naturalCompare, isJunkEntry, CbrError };
+    root.LiteArchive = { read, readCover, save, pickCover, naturalCompare, isJunkEntry, CbrError };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -58,7 +58,8 @@
 
         //registers a non-schema tag found in an opened file as an editable Extras field
         registerExtraTag(tag) {
-            if (this.byTag.has(tag))
+            //the cover choice rides along with the values but is no field of its own
+            if (tag.startsWith("@") || this.byTag.has(tag))
                 return false;
             this.add({
                 tag,

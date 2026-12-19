@@ -1,0 +1,19 @@
+{
+  "about": "CsvExport.Quote and CsvExport.Build cases, run by cbzLab.Tests (ParityFixtureTests) and cbzLite/test/parity.test.mjs.",
+  "quote": [
+    { "value": "plain", "expected": "plain" },
+    { "value": "Brian K. Vaughan, Fiona Staples", "expected": "\"Brian K. Vaughan, Fiona Staples\"" },
+    { "value": "the \"best\" issue", "expected": "\"the \"\"best\"\" issue\"" },
+    { "value": "line one\nline two", "expected": "\"line one\nline two\"" },
+    { "value": " padded ", "expected": "\" padded \"" },
+    { "value": "", "expected": "" }
+  ],
+  "build": {
+    "columns": [ { "tag": "Series", "label": "Series" }, { "tag": "Number", "label": "Issue #" } ],
+    "files": [
+      { "name": "Saga 1.cbz", "path": "Saga 1.cbz", "values": { "Series": "Saga", "Number": "1" } },
+      { "name": "a, b.cbz", "path": "x/a, b.cbz", "values": { "Series": "Say \"hi\"" } }
+    ],
+    "expected": "File,Path,Series,Issue #\r\nSaga 1.cbz,Saga 1.cbz,Saga,1\r\n\"a, b.cbz\",\"x/a, b.cbz\",\"Say \"\"hi\"\"\",\r\n"
+  }
+}

@@ -257,6 +257,38 @@ button, input, select, textarea {
     cursor: default;
 }
 
+.toolflat.icon {
+    padding: 6px 8px;
+    line-height: 0;
+}
+
+.toolflat.icon .toolflat-content {
+    position: relative;
+    display: inline-block;
+    line-height: 0;
+}
+
+.toolflat.icon .dirty-badge {
+    position: absolute;
+    top: -7px;
+    right: -9px;
+}
+
+.toolbar-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.toolflat.icon .toolbar-icon {
+    width: 20px;
+    height: 20px;
+}
+
+.toolbar-row .toolbar-icon {
+    margin-right: 4px;
+    vertical-align: -3px;
+}
+
 .toolflat:hover {
     background: color-mix(in srgb, var(--fluent-fg) 8%, transparent);
     color: var(--th-fg-bright);
@@ -504,7 +536,7 @@ textarea.textbox {
 .editor {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto 1fr;
     min-height: 0;
     min-width: 0;
     position: relative;
@@ -515,16 +547,20 @@ textarea.textbox {
     grid-row: 1;
 }
 
-.editor > .search {
+.editor > .page-strip {
     grid-row: 2;
 }
 
-.editor > .tabs {
+.editor > .search {
     grid-row: 3;
 }
 
-.editor > .field-scroll {
+.editor > .tabs {
     grid-row: 4;
+}
+
+.editor > .field-scroll {
+    grid-row: 5;
 }
 
 .editor-header {
@@ -537,6 +573,87 @@ textarea.textbox {
 
 .editor-header-text {
     min-width: 0;
+    flex: 1;
+}
+
+.pages-toggle {
+    align-self: flex-end;
+    cursor: pointer;
+}
+
+.pages-toggle[aria-pressed="true"] {
+    background: var(--th-accent);
+    color: var(--th-accent-fg, #fff);
+}
+
+/*a read-only look through the pages, and where the cover is chosen*/
+.page-strip {
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--th-sep);
+    min-width: 0;
+}
+
+.page-strip-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 12px;
+    opacity: 0.9;
+}
+
+.page-strip-bar button {
+    padding: 3px 10px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.page-strip-bar button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.page-strip-list {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+}
+
+.page-thumb {
+    flex: none;
+    width: 80px;
+    padding: 4px;
+    border: 2px solid transparent;
+    border-radius: 4px;
+    font-size: 11px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.page-thumb.selected {
+    background: var(--th-accent);
+    color: var(--th-accent-fg, #fff);
+}
+
+.page-thumb.cover canvas {
+    outline: 2px solid var(--th-accent);
+}
+
+.page-thumb canvas {
+    display: block;
+    width: 80px;
+    height: 120px;
+    margin-bottom: 3px;
+    background: var(--th-bg2);
+    border-radius: 3px;
+}
+
+/*narrow and short screens have no editor header, and so no room for the strip either*/
+@media (max-width: 700px), (max-height: 500px) {
+    .page-strip, .pages-toggle {
+        display: none !important;
+    }
 }
 
 .editor-filename, .editor-subtitle {

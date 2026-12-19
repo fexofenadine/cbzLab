@@ -99,4 +99,48 @@ public class ParityFixtureTests : IDisposable
             Assert.Equal(Str(c, "rest"), header.Summary);
         }
     }
+
+    [Fact]
+    public void CsvExport_MatchesSharedFixtures()
+    {
+        var doc = Load("csv.json");
+        foreach (var c in doc.GetProperty("quote").EnumerateArray())
+            Assert.Equal(Str(c, "expected"), CsvExport.Quote(Str(c, "value")!));
+
+        var build = doc.GetProperty("build");
+        var columns = build.GetProperty("columns").EnumerateArray().Select(c => (Str(c, "tag")!, Str(c, "label")!)).ToList();
+        var files = build.GetProperty("files").EnumerateArray().Select(f =>
+        {
+            var values = f.GetProperty("values").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+            //the file name is taken from the path, so only a bare name is usable here
+            return new ComicFileViewModel(Str(f, "path")!, ArchiveFormat.Cbz, null, values, 0);
+        }).ToList();
+        var expected = Str(build, "expected")!;
+        //the desktop reports the path as opened (native separators) while the fixture uses "/": compare after normalising
+        Assert.Equal(expected, CsvExport.Build(files, columns).Replace('\\', '/'), ignoreLineEndingDifferences: false);
+    }
+
+    [Fact]
+    public void FrontCover_MatchesSharedFixtures()
+    {
+        var doc = Load("frontcover.json");
+        foreach (var c in doc.GetProperty("parse").EnumerateArray())
+        {
+            var values = ComicInfoXml.Parse(System.Text.Encoding.UTF8.GetBytes(Str(c, "xml")!));
+            var expected = Str(c, "cover");
+            Assert.Equal(expected, values.TryGetValue(ComicInfoXml.FrontCoverTag, out var v) ? v : null);
+        }
+
+        foreach (var c in doc.GetProperty("build").EnumerateArray())
+        {
+            var built = ComicInfoXml.Build(System.Text.Encoding.UTF8.GetBytes(Str(c, "xml")!),
+                new Dictionary<string, string> { [ComicInfoXml.FrontCoverTag] = Str(c, "set")! });
+            var pages = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(built)).Root!
+                .Element("Pages")?.Elements("Page").Select(p => ((string)p.Attribute("Image")!, (string?)p.Attribute("Type"))).ToList()
+                ?? new List<(string, string?)>();
+            var expected = c.GetProperty("pages").EnumerateArray()
+                .Select(p => (p[0].GetString()!, p[1].ValueKind == JsonValueKind.Null ? null : p[1].GetString())).ToList();
+            Assert.True(expected.SequenceEqual(pages), $"{Str(c, "name")}: got {string.Join(", ", pages)}");
+        }
+    }
 }

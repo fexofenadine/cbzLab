@@ -1,0 +1,15 @@
+{
+  "about": "FrontCover handling in ComicInfoXml: parse reads the marked page, build moves the mark. Run by cbzLab.Tests (ParityFixtureTests) and, in a browser (it needs a DOM), by cbzLite/test/browser.",
+  "parse": [
+    { "xml": "<ComicInfo><Series>S</Series><Pages><Page Image=\"0\" Type=\"Story\" /><Page Image=\"2\" Type=\"Story FrontCover\" ImageWidth=\"900\" /></Pages></ComicInfo>", "cover": "2" },
+    { "xml": "<ComicInfo><Pages><Page Image=\"0\" /></Pages></ComicInfo>", "cover": null },
+    { "xml": "<ComicInfo><Series>S</Series></ComicInfo>", "cover": null }
+  ],
+  "build": [
+    { "name": "adds a minimal entry", "xml": "<ComicInfo><Series>S</Series></ComicInfo>", "set": "3", "pages": [["3", "FrontCover"]] },
+    { "name": "moves the mark, keeping other attributes", "xml": "<ComicInfo><Pages><Page Image=\"0\" Type=\"FrontCover\" ImageWidth=\"800\" /><Page Image=\"1\" Type=\"Story\" /><Page Image=\"4\" Type=\"Advertisement\" /></Pages></ComicInfo>", "set": "1", "pages": [["0", null], ["1", "FrontCover Story"], ["4", "Advertisement"]] },
+    { "name": "new entry goes in image order", "xml": "<ComicInfo><Pages><Page Image=\"0\" Type=\"Story\" /><Page Image=\"5\" Type=\"Story\" /></Pages></ComicInfo>", "set": "2", "pages": [["0", "Story"], ["2", "FrontCover"], ["5", "Story"]] },
+    { "name": "clearing drops our own minimal entry and the empty Pages", "xml": "<ComicInfo><Series>S</Series><Pages><Page Image=\"3\" Type=\"FrontCover\" /></Pages></ComicInfo>", "set": "", "pages": [] },
+    { "name": "clearing keeps an entry's other facts", "xml": "<ComicInfo><Pages><Page Image=\"0\" Type=\"FrontCover Story\" ImageWidth=\"800\" /></Pages></ComicInfo>", "set": "", "pages": [["0", "Story"]] }
+  ]
+}

@@ -3,6 +3,29 @@
 cbzLite is the browser edition of cbzLab. It has its own version line, separate from the
 desktop app's.
 
+## 0.6.0
+
+Catches up with the features cbzLab 3.3.0 added to the desktop app.
+
+- **Page strip and Set as Cover.** The editor's new **Pages** button (beside the cover) shows the open
+  book's pages as thumbnails, read-only. Pick one and **Set as Cover** (or double-click it) to mark it
+  as the book's cover: ComicInfo.xml records it as `<Page Image="n" Type="FrontCover"/>`, which readers
+  such as ComicRack, Komga and Kavita use, and cbzLite's own thumbnails follow it too. It's an ordinary
+  edit - shown as unsaved, and **Revert to Saved** takes it back - and **Use Default Cover** removes
+  the mark. Moving the mark keeps every other page entry a tagger wrote. Pages load one at a time, only
+  while the strip is open, and stop as soon as you switch books. Not shown on phones and other narrow or
+  short screens, where the editor header is already hidden.
+- **File > Export List as CSV…** downloads the file list as a spreadsheet: one row per book, as
+  currently filtered and sorted, with its name, path and the grid's columns. Values are as shown, unsaved
+  edits included. UTF-8 with a BOM, so Excel shows accented names correctly.
+- **Warns before overwriting a book changed elsewhere.** For books opened with edit access (Chrome and
+  Edge), saving now lists any that another program changed after cbzLite opened them, and asks before
+  replacing their metadata. Cancel and use Revert to see the other version first.
+- **Icon toolbar.** The toolbar's buttons are now icons, with each one's name (and what it does) when you
+  hover over it, and as its name for screen readers. They are Microsoft's Fluent UI System Icons - the
+  same ones as the desktop app - drawn in the theme's text colour. Settings > "Show toolbar buttons as
+  icons" turns them back into text buttons. Customize Toolbar shows each button's icon beside its name.
+
 ## 0.5.2
 
 Menus and dialogs now fit and work on phones in both portrait and landscape.
