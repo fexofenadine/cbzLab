@@ -19,12 +19,14 @@ public readonly record struct ComicVineReview(List<string>? Tags, bool ChangeSer
 public partial class ReviewComicVineMatchDialog : DialogBase
 {
     private readonly List<(string Tag, CheckBox Box)> _checks = new();
+    private readonly SelectAllToggle _selectAll;
     private bool _applied;
     private bool _changeSeries;
 
     public ReviewComicVineMatchDialog()
     {
         InitializeComponent();
+        _selectAll = new SelectAllToggle(SelectAllBox);
     }
 
     private void Populate(List<(string Tag, string OldValue, string NewValue, string Label)> changed, string matchedTo)
@@ -37,6 +39,7 @@ public partial class ReviewComicVineMatchDialog : DialogBase
         {
             var box = new CheckBox { Content = label, IsChecked = true };
             _checks.Add((tag, box));
+            _selectAll.Add(box);
 
             var oldText = new TextBlock
             {

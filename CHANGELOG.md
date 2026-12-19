@@ -10,6 +10,14 @@
 
 ## cbzLab (Avalonia)
 
+### Unreleased
+
+- **ComicVine review: a "Select all fields" box.** The batch review leaves any field that differs
+  across files unticked as a warning, so accepting several of them meant ticking each by hand. Both
+  ComicVine review dialogs (single book and batch) now have a box above the list that ticks every
+  field, or clears them all if they are already all ticked. It shows the usual half-filled mark when
+  only some are ticked, and updates as you tick or untick individual fields.
+
 ### 3.2.1 - 29/11/2026
 
 - **ComicVine: a progress box while it works.** Looking up a series' issues and fetching each matched

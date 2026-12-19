@@ -25,12 +25,14 @@ public partial class ReviewComicVineBatchDialog : DialogBase
     };
 
     private readonly List<(string Tag, CheckBox Box)> _checks = new();
+    private readonly SelectAllToggle _selectAll;
     private bool _applied;
     private bool _changeSeries;
 
     public ReviewComicVineBatchDialog()
     {
         InitializeComponent();
+        _selectAll = new SelectAllToggle(SelectAllBox);
     }
 
     private void Populate(Dictionary<ComicFileViewModel, Dictionary<string, string>> perFileProposed, SchemaService schema,
@@ -67,6 +69,7 @@ public partial class ReviewComicVineBatchDialog : DialogBase
             var headerRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             var box = new CheckBox { Content = label };
             _checks.Add((tag, box));
+            _selectAll.Add(box);
             headerRow.Children.Add(box);
 
             var row = new StackPanel { Spacing = 3 };
