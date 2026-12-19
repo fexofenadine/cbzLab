@@ -54,7 +54,13 @@ public partial class ToolbarCustomizeDialog : DialogBase
             var index = i;
             var row = _rows[i];
 
-            var checkBox = new CheckBox { Content = row.Label, IsChecked = row.Enabled };
+            //each button's icon beside its name, so the list matches what the toolbar shows
+            var content = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8 };
+            if (ToolbarIcons.PathData.TryGetValue(row.Id, out var iconData))
+                content.Children.Add(new PathIcon { Data = Avalonia.Media.Geometry.Parse(iconData), Width = 16, Height = 16 });
+            content.Children.Add(new TextBlock { Text = row.Label, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+            var checkBox = new CheckBox { Content = content, IsChecked = row.Enabled };
+            Avalonia.Automation.AutomationProperties.SetName(checkBox, row.Label);
             checkBox.IsCheckedChanged += (_, _) => row.Enabled = checkBox.IsChecked == true;
 
             var upButton = new Button { Content = "▲", Width = 28, IsEnabled = index > 0 };
