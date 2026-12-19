@@ -73,5 +73,7 @@ Then run the published `cbzLab` executable - nothing needs installing.
 ## License
 
 The code is released under the [MIT License](LICENSE). The cbzLab name, logo and
-branding artwork are not covered by it; all rights reserved. Third-party fonts and
+branding artwork are not covered by it; all rights reserved. The website's fonts
+(Audiowide, Outfit, Oooh Baby) are under the SIL Open Font License, with each
+licence kept beside its font files in `site/assets/fonts/`. Other third-party
 libraries keep their own licences.
