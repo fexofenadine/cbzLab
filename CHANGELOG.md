@@ -10,7 +10,7 @@
 
 ## cbzLab (Avalonia)
 
-### Unreleased
+### 3.3.0 - 20/12/2026
 
 - **Page strip and Set as Cover.** The editor's new **Pages** button (beside the cover) shows the
   open book's pages as thumbnails, read-only. Pick one and **Set as Cover** (or double-click it) to
