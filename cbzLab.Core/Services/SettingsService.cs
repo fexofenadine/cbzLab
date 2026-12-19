@@ -167,10 +167,10 @@ public class SettingsService
 
     public void Save() => JsonFileStore.Save(SettingsPath, Settings, StoreJson.Default.AppSettings, _log);
 
-    //neither belongs in a backup: logs/ is diagnostic output, and autosave/ holds crash-recovery
+    //none belongs in a backup: logs/ is diagnostic output, and autosave/ and save-journal/ hold crash-recovery
     //drafts tied to paths on this machine - restored elsewhere they'd prompt about files that
     //don't exist there
-    private static readonly string[] NotBackedUp = { "logs", "autosave" };
+    private static readonly string[] NotBackedUp = { "logs", "autosave", "save-journal" };
 
     //zips everything under ConfigDir except the folders above - covers preferences,
     //schema_extra.json, recent_values.json, comicvine_cache.json and the user's own themes/
