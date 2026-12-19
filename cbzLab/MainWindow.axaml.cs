@@ -169,16 +169,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!View.Settings.Settings.AutoUpdateEnabled || result.AssetDownloadUrl is null)
-        {
-            await MessageDialog.ShowAsync(this, "Check for Updates",
-                $"A newer version is available: {result.LatestVersionTag} (you have {version}).\n\n{result.ReleaseUrl}");
-            return;
-        }
-
-        var install = await ConfirmDialog.ShowAsync(this, "Update available",
-            $"Version {result.LatestVersionTag} is available (you have {version}). Download and install it now? "
-            + "cbzLab will close and reopen once the update is ready.", "Download and Install");
+        var install = await UpdateDialog.ShowAsync(this, result.LatestVersionTag ?? "", version,
+            result.ReleaseNotes, result.ReleaseUrl, canInstall: result.AssetDownloadUrl is not null);
         if (!install)
             return;
 

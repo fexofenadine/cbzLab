@@ -792,37 +792,44 @@ public partial class MainView : UserControl
 
     //---------------------------------------------------------------- toolbar
 
-    //every toolbar button in a fixed order; AppSettings.ToolbarButtons is the enabled subset; Group drives separator placement
+    //every toolbar button in a fixed order; AppSettings.ToolbarButtons is the enabled subset; Group indexes ToolbarGroupTitles
+    //and drives separator placement and the caption under each run of buttons
     internal static readonly (string Id, string Label, int Group)[] ToolbarCatalog =
     {
         ("Open", "Open…", 0),
         ("OpenFolder", "Open Folder…", 0),
         ("Save", "Save", 0),
         ("SaveAll", "Save All", 0),
-        ("Remove", "Remove", 1),
-        ("Revert", "Revert", 1),
-        ("Undo", "Undo", 7),
-        ("Redo", "Redo", 7),
-        ("CopyXml", "Copy XML", 2),
-        ("PasteXml", "Paste XML", 2),
-        ("GuessFromFilename", "Guess from Filename", 3),
-        ("ExtractSummaryHeader", "Extract Publisher/Year from Summary", 3),
-        ("AutoPageCount", "Auto Page Count", 3),
-        ("FindReplace", "Find & Replace…", 3),
-        ("RenameFiles", "Rename Files from Metadata…", 3),
+        ("Remove", "Remove", 0),
+        ("Revert", "Revert", 0),
+        ("Undo", "Undo", 1),
+        ("Redo", "Redo", 1),
+        ("CopyXml", "Copy XML", 1),
+        ("PasteXml", "Paste XML", 1),
+        ("SearchComicVine", "Search ComicVine…", 2),
+        ("GuessFromFilename", "Guess from Filename", 2),
+        ("ExtractSummaryHeader", "Extract Publisher/Year from Summary", 2),
+        ("AutoPageCount", "Auto Page Count", 2),
+        ("FindReplace", "Find & Replace…", 2),
+        ("RenameFiles", "Rename Files from Metadata…", 2),
         ("Combine", "Combine Archives…", 3),
         ("TrimFooters", "Trim Branding Footers…", 3),
-        ("SearchComicVine", "Search ComicVine…", 4),
-        ("AllFields", "All Fields", 5),
-        ("Extras", "Extras", 5),
-        ("GridView", "Grid View", 6),
+        ("AllFields", "All Fields", 4),
+        ("Extras", "Extras", 4),
+        ("ViewXml", "View Raw XML…", 4),
+        ("GridView", "Grid View", 4),
     };
+
+    internal static readonly string[] ToolbarGroupTitles = { "File", "Edit", "Tools", "Archive", "View" };
 
     //unknown ids (e.g. a stale settings file) are skipped rather than throwing
     private void RebuildToolbar()
     {
         ToolbarPanel.Children.Clear();
+        //the phone layout is short of height, so no captions there
+        var captions = !OperatingSystem.IsAndroid();
         int? lastGroup = null;
+        StackPanel? row = null;
         foreach (var id in _settings.Settings.ToolbarButtons)
         {
             var index = Array.FindIndex(ToolbarCatalog, d => d.Id == id);
@@ -833,15 +840,33 @@ public partial class MainView : UserControl
             if (control is null)
                 continue;
 
-            if (lastGroup is not null && lastGroup != def.Group)
-                ToolbarPanel.Children.Add(BuildToolbarSeparator());
-            ToolbarPanel.Children.Add(control);
-            lastGroup = def.Group;
+            if (lastGroup != def.Group)
+            {
+                if (lastGroup is not null)
+                    ToolbarPanel.Children.Add(BuildToolbarSeparator());
+                row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
+                var column = new StackPanel { Spacing = 0 };
+                column.Children.Add(row);
+                if (captions)
+                    column.Children.Add(new TextBlock
+                    {
+                        Text = ToolbarGroupTitles[def.Group].ToUpperInvariant(),
+                        FontSize = 9.5,
+                        LetterSpacing = 1,
+                        Opacity = 0.6,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        Margin = new Thickness(0, 1, 0, 0),
+                        IsHitTestVisible = false,
+                    });
+                ToolbarPanel.Children.Add(column);
+                lastGroup = def.Group;
+            }
+            row!.Children.Add(control);
         }
     }
 
     private Control BuildToolbarSeparator() =>
-        new Border { Width = 1, Margin = new Thickness(6, 4), Background = GetThemeBrush("ThSep") };
+        new Border { Width = 1, Margin = new Thickness(6, 2), Background = GetThemeBrush("ThSep") };
 
     private Control? BuildToolbarButtonControl(string id) => WithIcon(id, BuildTextToolbarButton(id));
 
@@ -909,6 +934,7 @@ public partial class MainView : UserControl
             "Fill empty Series/Number/Volume/Year fields from the filename and folder"),
         "ExtractSummaryHeader" => MakeToolButton("Extract Pub/Year", OnExtractSummaryHeader,
             "Move a \"Publisher - Year\" line from the top of the summary into those fields"),
+        "ViewXml" => MakeToolButton("View XML…", OnViewRawXml, "Show the whole ComicInfo.xml as text, and edit it"),
         "Combine" => MakeToolButton("Combine…", OnCombineArchives,
             "Join the selected archives into one new CBZ (for reassembling a split TPB)"),
         "TrimFooters" => MakeToolButton("Trim Footers…", OnTrimFooters,
@@ -1086,6 +1112,8 @@ public partial class MainView : UserControl
     private void OnGuessFromFilename(object? sender, RoutedEventArgs e) => _actions.GuessFromFilename();
 
     private async void OnAutoPageCount(object? sender, RoutedEventArgs e) => await _actions.AutoPageCountAsync();
+
+    private async void OnViewRawXml(object? sender, RoutedEventArgs e) => await _actions.ViewRawXmlAsync();
 
     private async void OnCopyXml(object? sender, RoutedEventArgs e) => await _actions.CopyXmlAsync();
 

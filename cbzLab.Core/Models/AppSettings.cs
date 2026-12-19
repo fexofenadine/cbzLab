@@ -120,8 +120,11 @@ public class AppSettings
     [JsonPropertyName("toolbar_buttons")]
     public List<string> ToolbarButtons { get; set; } = new()
     {
-        "Open", "OpenFolder", "Save", "SaveAll", "Remove", "Revert", "CopyXml", "PasteXml",
-        "AllFields", "Extras", "GridView",
+        "Open", "OpenFolder", "Save", "SaveAll", "Remove", "Revert",
+        "Undo", "Redo", "CopyXml", "PasteXml",
+        "SearchComicVine", "GuessFromFilename", "ExtractSummaryHeader", "AutoPageCount", "FindReplace", "RenameFiles",
+        "Combine", "TrimFooters",
+        "AllFields", "Extras", "ViewXml", "GridView",
     };
 
     //which buttons added to the default toolbar since this file was written have been offered:
@@ -139,10 +142,8 @@ public class AppSettings
     [JsonPropertyName("check_for_updates_on_startup")]
     public bool CheckForUpdatesOnStartup { get; set; }
 
-    //gates whether Help > Check for Updates (or the startup check) offers to
-    //actually download and install a newer version - off by default; either way
-    //it always requires an explicit confirm before doing anything, this only
-    //controls whether that offer appears at all instead of just linking the release
+    //no longer used: an available update always offers to install, after a confirm. kept so older
+    //settings files still load and save unchanged
     [JsonPropertyName("auto_update_enabled")]
     public bool AutoUpdateEnabled { get; set; }
 

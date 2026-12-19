@@ -10,6 +10,25 @@
 
 ## cbzLab (Avalonia)
 
+### Unreleased
+
+- **Toolbar groups and more buttons.** The toolbar is split into titled groups - File, Edit, Tools,
+  Archive, View - with the name under each. Every button is now on by default: Undo/Redo, Search
+  ComicVine, Guess from Filename, Extract Publisher/Year, Auto Page Count, Find & Replace, Rename Files,
+  Combine Archives and Trim Branding Footers join the earlier ones. Existing installs get the new
+  buttons once, in place; Customize Toolbar still removes any of them. (The phone layout has no group
+  titles.)
+- **View Raw XML.** New in the View menu and on the toolbar: the book's whole ComicInfo.xml, including
+  edits not yet saved, as text you can edit. Apply replaces the book's metadata as one unsaved, undoable
+  edit; text that isn't ComicInfo XML is refused.
+- **Check for Updates said "a newer version is available: v3.3.0 (you have 3.3.0)".** It compared the
+  release against the program's internal 3.0.0.0 assembly version rather than the app's real version.
+  It now compares against the version shown in the title bar.
+- **Updates can install themselves.** An available update opens a dialog with a "Show release notes"
+  twistie (the release's own notes), then **Download and Install** or Later. The installer was already
+  there but sat behind a Settings switch that was off, so it only ever showed a link; that switch is
+  gone and the offer is always made, after your confirmation.
+
 ### 3.3.0 - 20/12/2026
 
 - **Page strip and Set as Cover.** The editor's new **Pages** button (beside the cover) shows the

@@ -187,6 +187,29 @@ public sealed partial class AppActions
         ViewModel.StatusText = "ComicInfo.xml copied to clipboard";
     }
 
+    //the book's ComicInfo.xml as editable text; Apply replaces its metadata, like a paste, as one undoable edit
+    public async Task ViewRawXmlAsync()
+    {
+        var file = ViewModel.CurrentFile;
+        if (file is null)
+            return;
+
+        var xml = ComicInfoXml.ToDisplayString(file.RawXml, file.BuildWriteValues());
+        var values = await RawXmlDialog.ShowAsync(Owner, file.FileName, xml);
+        if (values is null)
+            return;
+
+        //text left as it was is not an edit
+        if (ComicInfoXml.ToDisplayString(file.RawXml, values) == xml)
+            return;
+
+        ViewModel.RegisterExtrasFrom(values.Keys);
+        using (ViewModel.History.Begin("Edit raw XML"))
+            file.ReplaceCurrentValues(values);
+        ViewModel.RefreshEditor();
+        ViewModel.StatusText = $"Metadata replaced from the XML ({values.Count} fields)";
+    }
+
     public async Task PasteXmlAsync()
     {
         var file = ViewModel.CurrentFile;

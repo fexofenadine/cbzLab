@@ -153,15 +153,34 @@ public class SettingsService
         UpgradeToolbar(Settings);
     }
 
-    public const int CurrentToolbarVersion = 1;
+    public const int CurrentToolbarVersion = 2;
 
     //a settings file saved before a button joined the default toolbar gets that button once, beside
-    //the one it belongs with. version 1: Open Folder, right of Open
+    //the one it belongs with. version 1: Open Folder, right of Open. version 2: every other button on
+    //the default toolbar (tools, archive, View Raw XML), each placed after the one before it in the default order
     public static void UpgradeToolbar(AppSettings settings)
     {
         var buttons = settings.ToolbarButtons;
         if (settings.ToolbarVersion < 1 && !buttons.Contains("OpenFolder"))
             buttons.Insert(buttons.IndexOf("Open") + 1, "OpenFolder");
+        if (settings.ToolbarVersion < 2)
+        {
+            var defaults = new AppSettings().ToolbarButtons;
+            for (var i = 0; i < defaults.Count; i++)
+            {
+                //Open Folder was offered by version 1, so a later removal of it stays removed
+                if (buttons.Contains(defaults[i]) || (defaults[i] == "OpenFolder" && settings.ToolbarVersion >= 1))
+                    continue;
+                //after the nearest earlier default that is on the toolbar, else first
+                var at = 0;
+                for (var j = i - 1; j >= 0; j--)
+                {
+                    var found = buttons.IndexOf(defaults[j]);
+                    if (found >= 0) { at = found + 1; break; }
+                }
+                buttons.Insert(at, defaults[i]);
+            }
+        }
         settings.ToolbarVersion = CurrentToolbarVersion;
     }
 

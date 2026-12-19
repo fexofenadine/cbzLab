@@ -168,4 +168,16 @@ public class UpdateServiceTests
     [InlineData("cbzLab-2.0.10-linux-x64", false)]
     public void RecognisesArchives(string name, bool expected) =>
         Assert.Equal(expected, UpdateService.IsArchive(name));
+
+    [Theory]
+    [InlineData("v3.3.0", "3.3.0", false)]
+    [InlineData("v3.3.1", "3.3.0", true)]
+    [InlineData("v3.4.0", "3.3.9", true)]
+    [InlineData("v3.3.0", "3.3.1", false)]
+    [InlineData("v3.3.0-beta1", "3.3.0", false)]
+    [InlineData("v3.3.0", "3.3.0+abc123", false)]
+    [InlineData("v10.0.0", "9.9.9", true)]
+    [InlineData("nonsense", "3.3.0", false)]
+    public void IsNewerTag_comparesAgainstTheRunningVersion(string tag, string current, bool expected) =>
+        Assert.Equal(expected, UpdateService.IsNewerTag(tag, current));
 }

@@ -10,7 +10,7 @@ namespace cbzLab.Services;
 //AssetSha256 is the hash github publishes for the asset, in hex; null when it gave none
 public record UpdateCheckResult(
     bool UpdateAvailable, string? LatestVersionTag, string? ReleaseUrl,
-    string? AssetDownloadUrl, string? AssetName, string? ErrorMessage, string? AssetSha256 = null);
+    string? AssetDownloadUrl, string? AssetName, string? ErrorMessage, string? AssetSha256 = null, string? ReleaseNotes = null);
 
 /// <summary>
 /// Checks GitHub Releases for a newer version and, if the user opts in, downloads and
@@ -27,6 +27,7 @@ public class UpdateService
     private static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(20);
 
     private readonly LogService _log;
+    private readonly string _currentVersion;
     private readonly HttpClient _http;
     //separate client for the download itself: HttpClient.Timeout covers reading the whole body,
     //so the 15s that suits the release-list check failed any ~49MB download below ~26 Mbit/s
@@ -35,6 +36,7 @@ public class UpdateService
     public UpdateService(LogService log, string currentDisplayVersion)
     {
         _log = log;
+        _currentVersion = currentDisplayVersion;
         var agent = $"cbzLab/{currentDisplayVersion.Replace(" ", "")}";
         _http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
         _http.DefaultRequestHeaders.UserAgent.ParseAdd(agent);
@@ -55,16 +57,9 @@ public class UpdateService
             var tag = doc.RootElement.GetProperty("tag_name").GetString() ?? "";
             var htmlUrl = doc.RootElement.TryGetProperty("html_url", out var urlProp) ? urlProp.GetString() : null;
 
-            //compares plain numeric versions only - a "-beta"/"-rc" suffix on the tag is
-            //stripped before parsing, so a same-numbered prerelease doesn't falsely read
-            //as "up to date"
-            var tagVersionText = tag.TrimStart('v', 'V');
-            var dashIndex = tagVersionText.IndexOf('-');
-            if (dashIndex >= 0)
-                tagVersionText = tagVersionText[..dashIndex];
-
-            var currentVersion = typeof(UpdateService).Assembly.GetName().Version ?? new Version(0, 0, 0);
-            var isNewer = Version.TryParse(tagVersionText, out var latestVersion) && latestVersion > currentVersion;
+            var isNewer = IsNewerTag(tag, _currentVersion);
+            var notes = doc.RootElement.TryGetProperty("body", out var bodyProp) && bodyProp.ValueKind == JsonValueKind.String
+                ? bodyProp.GetString() : null;
 
             string? assetUrl = null;
             string? assetName = null;
@@ -85,13 +80,28 @@ public class UpdateService
                 }
             }
 
-            return new UpdateCheckResult(isNewer, tag, htmlUrl, assetUrl, assetName, null, assetSha256);
+            return new UpdateCheckResult(isNewer, tag, htmlUrl, assetUrl, assetName, null, assetSha256, notes);
         }
         catch (Exception ex)
         {
             _log.Warning($"Update check failed: {ex.Message}");
             return new UpdateCheckResult(false, null, null, null, null, $"Couldn't check for updates: {ex.Message}");
         }
+    }
+
+    //compares plain numeric versions only - a "-beta"/"-rc" suffix on the tag (or on the running version) is
+    //stripped before parsing, so a same-numbered prerelease doesn't read as newer. the running version comes
+    //from AppVersion (cbzLab.csproj's <Version>), not this assembly's AssemblyVersion, which is a fixed 3.0.0.0
+    public static bool IsNewerTag(string tag, string currentVersion) =>
+        TryParseNumeric(tag, out var latest) && TryParseNumeric(currentVersion, out var current) && latest > current;
+
+    private static bool TryParseNumeric(string text, out Version version)
+    {
+        var s = text.Trim().TrimStart('v', 'V');
+        var cut = s.IndexOfAny(new[] { '-', '+', ' ' });
+        if (cut >= 0)
+            s = s[..cut];
+        return Version.TryParse(s, out version!);
     }
 
     public static string CurrentPlatform()
