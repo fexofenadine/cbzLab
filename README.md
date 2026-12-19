@@ -69,3 +69,9 @@ dotnet publish cbzLab/cbzLab.csproj -c Release -r linux-x64 --self-contained tru
 ```
 
 Then run the published `cbzLab` executable - nothing needs installing.
+
+## License
+
+The code is released under the [MIT License](LICENSE). The cbzLab name, logo and
+branding artwork are not covered by it; all rights reserved. Third-party fonts and
+libraries keep their own licences.
