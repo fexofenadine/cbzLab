@@ -28,6 +28,9 @@
   registered, so the Save dot, the Save All badge (whose count was grey on grey, so unreadable) and the
   toolbar separators were plain grey until the toolbar was next rebuilt. They now use the theme from the
   start.
+- **Avalonia 12.2.2** (from 12.2.0) across every project, the Android one included; test tooling
+  updated too (Microsoft.NET.Test.Sdk 18.13.0, xunit.runner.visualstudio 4.0.2). SkiaSharp stays on
+  3.119.4, the version Avalonia.Skia 12.2.2 still ships with.
 
 ### 3.2.1 - 29/11/2026
 
