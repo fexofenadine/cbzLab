@@ -71,6 +71,16 @@ public sealed partial class AppActions
         _autosave = new AutosaveService(Settings, Log);
         ViewModel = new MainViewModel(Schema, Settings, Validation, _recentValues);
 
+        //a new cover choice redraws the thumbnail now, saved or not. a book whose thumbnail isn't
+        //loaded (its row is off screen) picks the choice up whenever it next is
+        ViewModel.CoverChoiceChanged += file =>
+        {
+            if (!file.HasCover)
+                return;
+            file.ReleaseCover();
+            _ = EnsureCoverAsync(file);
+        };
+
         //a handler that throws would otherwise take the whole app down, edits since the last autosave
         //with it: the error is logged and shown, unsaved edits are snapshotted, and the app carries on
         Dispatcher.UIThread.UnhandledException += (_, e) =>
@@ -301,8 +311,10 @@ public sealed partial class AppActions
                 return;
 
             //read and decode both off the ui thread - decoding a full-size page there caused scroll jank
+            //the book's current cover choice, saved or not, so a row scrolled back into view shows the same cover
             var path = file.Path;
-            var cover = await Task.Run(() => ComicFileViewModel.DecodeCover(Archive.ReadCoverBytes(path)));
+            var choice = file.CoverChoice;
+            var cover = await Task.Run(() => ComicFileViewModel.DecodeCover(Archive.ReadCoverBytes(path, choice)));
             //discarded (and disposed) if the row was released meanwhile
             file.ApplyCover(token, cover);
         }

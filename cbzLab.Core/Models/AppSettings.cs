@@ -14,6 +14,10 @@ public class AppSettings
     [JsonPropertyName("show_all_fields")]
     public bool ShowAllFieldsDefault { get; set; }
 
+    //the editor's page strip was left open, so it opens again
+    [JsonPropertyName("show_page_strip")]
+    public bool ShowPageStrip { get; set; }
+
     [JsonPropertyName("show_extra_fields")]
     public bool ShowExtraFieldsDefault { get; set; } = true;
 

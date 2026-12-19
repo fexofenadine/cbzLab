@@ -108,6 +108,17 @@ public sealed partial class AppActions
             await MessageDialog.ShowAsync(Owner, "Page count failed", string.Join("\n", failures));
     }
 
+    //from the page strip: page is 0-based, null goes back to the default first/last page. an edit like
+    //any other, so it can be undone and isn't written until the book is saved
+    public void SetCover(ComicFileViewModel file, int? page)
+    {
+        using (ViewModel.History.Begin(page is null ? "Use Default Cover" : "Set Cover"))
+            file.SetValue(ComicInfoXml.FrontCoverTag, page?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "");
+        ViewModel.StatusText = page is null
+            ? $"{file.FileName}: cover back to the default page"
+            : $"{file.FileName}: page {page + 1} set as the cover";
+    }
+
     //scoped to the selection, or every open file when nothing is selected - same rule as
     //Find and Replace, so the two tools behave consistently
     public async Task ExtractSummaryHeaderAsync()

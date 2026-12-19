@@ -53,7 +53,7 @@ public static class FindReplace
         {
             foreach (var file in files)
             {
-                var tags = tag is null ? file.CurrentValues.Keys.ToList() : new List<string> { tag };
+                var tags = tag is null ? file.CurrentValues.Keys.Where(k => !ComicInfoXml.IsPseudoTag(k)).ToList() : new List<string> { tag };
                 foreach (var t in tags)
                 {
                     var old = file.GetValue(t);

@@ -12,6 +12,13 @@
 
 ### Unreleased
 
+- **Page strip and Set as Cover.** The editor's new **Pages** button (beside the cover) shows the
+  open book's pages as thumbnails, read-only. Pick one and **Set as Cover** (or double-click it) to
+  mark it as the book's cover: ComicInfo.xml records it as `<Page Image="n" Type="FrontCover"/>`, which
+  readers such as ComicRack, Komga and Kavita use, and cbzLab's own thumbnails now follow it too.
+  It's an ordinary edit - shown as unsaved, undoable, kept by Revert - and **Use Default Cover** takes
+  the mark away again. Moving the mark keeps every other page entry a tagger wrote. Pages load only
+  while the strip is open, in one pass over the archive, and stop as soon as you switch books.
 - **File > Export List as CSV…** saves the file list as a spreadsheet: one row per book, as currently
   filtered and sorted, with its name, path and the grid's columns (Choose Grid Columns picks them).
   Values are as shown, unsaved edits included. Written as UTF-8 with a BOM, so Excel shows accented
