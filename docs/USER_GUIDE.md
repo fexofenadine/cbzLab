@@ -113,8 +113,10 @@ Editor". Your selection carries across the toggle either way - switching
 into grid view seeds it from whatever's selected in the sidebar, switching
 back out (via the toolbar toggle, not double/right-click) does the reverse.
 
-If the toolbar is wider than the window, small arrow buttons appear at each
-end to scroll it left/right rather than wrapping to a second row.
+The toolbar's buttons are icons; hover over one for its name and what it does.
+(Settings → "Show toolbar buttons as icons" switches back to text buttons.) If the
+toolbar is wider than the window, small arrow buttons appear at each end to scroll
+it left/right rather than wrapping to a second row.
 
 ## Keyboard navigation
 
@@ -156,6 +158,15 @@ to mark it as the book's front cover in ComicInfo.xml (`Type="FrontCover"` in
 `<Pages>`). Readers that honour it, and cbzLab's own thumbnails, show that page as
 the cover. It's an edit like any other: unsaved until you save, and undoable.
 **Use Default Cover** removes the mark. Pages load only while the strip is open.
+
+![The page strip open under the editor header, with page 3 marked as the cover, Catppuccin Mocha theme](screenshots/pagestrip-catppuccin-mocha.png)
+
+## Exporting the list
+
+**File → Export List as CSV…** saves the file list as a spreadsheet: one row per
+book, as currently filtered and sorted, with its name, path and the grid's columns
+(Choose Grid Columns picks them). Values are as shown, unsaved edits included.
+It's written as UTF-8 with a byte-order mark, so Excel shows accented names correctly.
 
 ## CBR (RAR) writing - important
 
@@ -227,8 +238,8 @@ when live field validation runs (as you type / when you leave the field /
 off), how many recently typed values are remembered per field, which page of
 the archive becomes the cover thumbnail (first or last), whether fields fill
 the available editor width or stay capped at a fixed width, whether the last
-active tab is remembered between sessions, and a compact spacing option that
-fits more on screen.
+active tab is remembered between sessions, whether the toolbar shows icons or
+text, and a compact spacing option that fits more on screen.
 
 A **Reset to Defaults** button in the same dialog resets all of the above
 back to their defaults (confirmed first, since it includes your ComicVine
