@@ -12,6 +12,10 @@
 
 ### Unreleased
 
+- **File > Export List as CSV…** saves the file list as a spreadsheet: one row per book, as currently
+  filtered and sorted, with its name, path and the grid's columns (Choose Grid Columns picks them).
+  Values are as shown, unsaved edits included. Written as UTF-8 with a BOM, so Excel shows accented
+  names correctly.
 - **Icon toolbar.** The toolbar's buttons are now icons, with each one's name (and what it does) in
   a tooltip when you hover over it, and as its name for screen readers. The icons are Microsoft's Fluent
   UI System Icons, drawn in the theme's own text colour, so every theme colours them. Settings > "Show

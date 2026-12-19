@@ -51,6 +51,8 @@
                     <MenuItem Header="Save" Click="OnSave" HotKey="Ctrl+S" />
                     <MenuItem Header="Save As…" Click="OnSaveAs" HotKey="Ctrl+Shift+S" />
                     <MenuItem Header="Save All" Click="OnSaveAll" HotKey="Ctrl+Alt+S" />
+                    <MenuItem Header="Export List as CSV…" Click="OnExportCsv"
+                              ToolTip.Tip="Save the file list as shown (filter and sort included) as a spreadsheet, with the grid's columns" />
                     <Separator />
                     <MenuItem Header="Revert" Click="OnRevert" />
                     <MenuItem Header="Remove from List" Click="OnRemove" />

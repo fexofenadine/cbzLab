@@ -370,6 +370,48 @@ public sealed partial class AppActions
     }
 
     //Save All always confirms formats, regardless of ConfirmBatchSave (that only affects the batch-mode Save above)
+    //the list as shown - filter and sort included - with the grid's columns; values as on screen, so
+    //unsaved edits are in it too
+    public async Task ExportCsvAsync()
+    {
+        var files = ViewModel.DisplayedFiles.ToList();
+        if (files.Count == 0)
+        {
+            ViewModel.StatusText = "Nothing to export: no files in the list";
+            return;
+        }
+        if (Top is not { } topLevel)
+            return;
+
+        var columns = Settings.Settings.GridColumns
+            .Select(tag => (tag, Schema.GetField(tag)?.Label ?? tag))
+            .ToList();
+        try
+        {
+            var target = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Export list as CSV",
+                SuggestedFileName = "cbzLab list",
+                DefaultExtension = "csv",
+                FileTypeChoices = new[] { new FilePickerFileType("CSV spreadsheet") { Patterns = new[] { "*.csv" } } },
+            });
+            if (target is null)
+                return;
+
+            var csv = CsvExport.Build(files, columns);
+            await using var stream = await target.OpenWriteAsync();
+            //a BOM, so Excel reads it as UTF-8 rather than the system code page
+            await using var writer = new System.IO.StreamWriter(stream, new System.Text.UTF8Encoding(true));
+            await writer.WriteAsync(csv);
+            ViewModel.StatusText = $"Exported {files.Count} file{(files.Count == 1 ? "" : "s")} to {target.Name}";
+        }
+        catch (Exception ex)
+        {
+            Log.Error("CSV export failed", ex);
+            await MessageDialog.ShowAsync(Owner, "Export failed", ex.Message);
+        }
+    }
+
     public async Task SaveAllAsync()
     {
         var targets = ViewModel.DirtyFiles();
