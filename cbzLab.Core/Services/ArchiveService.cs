@@ -52,7 +52,9 @@ public class ArchiveService
         return ReadStreaming(path, includeCover, format);
     }
 
-    internal ArchiveReadResult ReadZip(string path, bool includeCover)
+    //coverChoice: null takes the FrontCover the archive's own ComicInfo.xml names; otherwise it's the
+    //open book's current, maybe unsaved, choice ("" for none), as ComicFileViewModel.CoverChoice gives it
+    internal ArchiveReadResult ReadZip(string path, bool includeCover, string? coverChoice = null)
     {
         using var zip = new ZipArchive(ArchiveStorage.Current.OpenRead(path), ZipArchiveMode.Read);
         byte[]? xml = null;
@@ -71,15 +73,113 @@ public class ArchiveService
 
         byte[]? cover = null;
         if (includeCover && images.Count > 0)
-            cover = ReadAll(PickCover(images, e => e.FullName));
+            cover = ReadAll(PickCover(images, e => e.FullName, coverChoice ?? FrontCoverOf(xml)));
 
         return new ArchiveReadResult(xml, images.Count, ArchiveFormat.Cbz, cover);
     }
 
-    private T PickCover<T>(List<T> candidates, Func<T, string> key)
+    //a page the book's own ComicInfo marks as its FrontCover beats the first/last setting: that's a
+    //choice someone made for this book, the setting only a guess for books without one
+    private T PickCover<T>(List<T> candidates, Func<T, string> key, string choice)
     {
         candidates.Sort((a, b) => NaturalCompare(key(a), key(b)));
+        if (int.TryParse(choice, NumberStyles.None, CultureInfo.InvariantCulture, out var chosen) && chosen < candidates.Count)
+            return candidates[chosen];
         return _settings.Settings.CoverSource == "last" ? candidates[^1] : candidates[0];
+    }
+
+    private static string FrontCoverOf(byte[]? xml) =>
+        xml is not null && ComicInfoXml.Parse(xml).TryGetValue(ComicInfoXml.FrontCoverTag, out var v) ? v : "";
+
+    /// <summary>
+    /// Every page's entry key, in page order (natural-sorted, as the cover and ComicInfo's Image
+    /// indexes count them). Reads only the central directory of a zip; a rar is scanned in full.
+    /// </summary>
+    public List<string> ListPages(string path)
+    {
+        var keys = new List<string>();
+        void Consider(string key)
+        {
+            var name = Path.GetFileName(key.Replace('\\', '/'));
+            if (name.Length > 0 && IsImage(name) && !IsJunkEntry(key))
+                keys.Add(key);
+        }
+
+        if (SniffFormat(path) == ArchiveFormat.Cbz)
+        {
+            try
+            {
+                using var zip = new ZipArchive(ArchiveStorage.Current.OpenRead(path), ZipArchiveMode.Read);
+                foreach (var entry in zip.Entries)
+                    Consider(entry.FullName);
+                keys.Sort(NaturalCompare);
+                return keys;
+            }
+            catch (Exception ex)
+            {
+                _log.Warning($"Quick page list of '{Path.GetFileName(path)}' failed, scanning it in full instead: {ex.Message}");
+                keys.Clear();
+            }
+        }
+
+        using (var stream = ArchiveStorage.Current.OpenRead(path))
+        using (var reader = ReaderFactory.OpenReader(stream))
+        {
+            while (reader.MoveToNextEntry())
+            {
+                if (!reader.Entry.IsDirectory && reader.Entry.Key is { } key)
+                    Consider(key);
+            }
+        }
+        keys.Sort(NaturalCompare);
+        return keys;
+    }
+
+    /// <summary>
+    /// Hands each page's bytes to <paramref name="onPage"/> as (entry key, bytes), in one pass over the
+    /// archive: page order for a zip, storage order for a rar (whose reader only goes forwards).
+    /// Stops early when cancelled.
+    /// </summary>
+    public void ReadPages(string path, Action<string, byte[]> onPage, CancellationToken cancel)
+    {
+        if (SniffFormat(path) == ArchiveFormat.Cbz)
+        {
+            try
+            {
+                using var zip = new ZipArchive(ArchiveStorage.Current.OpenRead(path), ZipArchiveMode.Read);
+                var entries = zip.Entries
+                    .Where(e => e.Name.Length > 0 && IsImage(e.Name) && !IsJunkEntry(e.FullName))
+                    .ToList();
+                entries.Sort((a, b) => NaturalCompare(a.FullName, b.FullName));
+                foreach (var entry in entries)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    onPage(entry.FullName, ReadAll(entry));
+                }
+                return;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _log.Warning($"Quick page read of '{Path.GetFileName(path)}' failed, reading it in full instead: {ex.Message}");
+            }
+        }
+
+        using var stream = ArchiveStorage.Current.OpenRead(path);
+        using var reader = ReaderFactory.OpenReader(stream);
+        while (reader.MoveToNextEntry())
+        {
+            cancel.ThrowIfCancellationRequested();
+            var entry = reader.Entry;
+            if (entry.IsDirectory || entry.Key is null)
+                continue;
+            var name = Path.GetFileName(entry.Key.Replace('\\', '/'));
+            if (IsImage(name) && !IsJunkEntry(entry.Key))
+                onPage(entry.Key, ArchiveEntries.ReadCurrent(reader));
+        }
     }
 
     private static byte[] ReadAll(ZipArchiveEntry entry)
@@ -88,7 +188,7 @@ public class ArchiveService
         return ArchiveEntries.ReadAll(stream);
     }
 
-    internal ArchiveReadResult ReadStreaming(string path, bool includeCover, ArchiveFormat format)
+    internal ArchiveReadResult ReadStreaming(string path, bool includeCover, ArchiveFormat format, string? coverChoice = null)
     {
         byte[]? xml = null;
         var imageKeys = new List<string>();
@@ -115,7 +215,7 @@ public class ArchiveService
         var pages = imageKeys.Count;
         byte[]? cover = null;
         if (includeCover && pages > 0)
-            cover = ExtractSingleEntry(path, PickCover(imageKeys, key => key));
+            cover = ExtractSingleEntry(path, PickCover(imageKeys, key => key, coverChoice ?? FrontCoverOf(xml)));
 
         return new ArchiveReadResult(xml, pages, format, cover);
     }
@@ -159,7 +259,7 @@ public class ArchiveService
     }
 
     /// <summary>Extracts just the cover bytes, for a file whose metadata is already open.</summary>
-    public byte[]? ReadCoverBytes(string path)
+    public byte[]? ReadCoverBytes(string path, string? coverChoice = null)
     {
         //same quick central-directory read as Read(), with the same full-scan fallback
         var format = SniffFormat(path);
@@ -167,7 +267,7 @@ public class ArchiveService
         {
             try
             {
-                return ReadZip(path, includeCover: true).CoverBytes;
+                return ReadZip(path, includeCover: true, coverChoice).CoverBytes;
             }
             catch (Exception ex)
             {
@@ -177,7 +277,7 @@ public class ArchiveService
 
         try
         {
-            return ReadStreaming(path, includeCover: true, format).CoverBytes;
+            return ReadStreaming(path, includeCover: true, format, coverChoice).CoverBytes;
         }
         catch (Exception ex)
         {

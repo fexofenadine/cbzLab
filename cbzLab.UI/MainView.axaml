@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:cbzLab.ViewModels"
              xmlns:dlg="using:cbzLab.Dialogs"
+             xmlns:local="using:cbzLab"
              x:Class="cbzLab.MainView"
              x:DataType="vm:MainViewModel">
 
@@ -244,7 +245,7 @@
                 <GridSplitter x:Name="PaneSplitter" Grid.Column="1" Width="1" Background="{DynamicResource ThSep}" />
 
                 <!--editor: one shared field list, filtered by ActiveTab-->
-                <Grid x:Name="EditorPane" Grid.Column="2" RowDefinitions="Auto,Auto,Auto,*">
+                <Grid x:Name="EditorPane" Grid.Column="2" RowDefinitions="Auto,Auto,Auto,Auto,*">
                     <Border Grid.Row="0" Padding="16,12" BorderBrush="{DynamicResource ThSep}"
                             BorderThickness="0,0,0,1">
                         <Border.IsVisible>
@@ -254,6 +255,7 @@
                                 <Binding Path="!IsCompactHeight" />
                             </MultiBinding>
                         </Border.IsVisible>
+                        <Grid ColumnDefinitions="Auto,*,Auto">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <!--same 2:3 + Uniform as the sidebar thumbnail, so the whole cover shows-->
                             <Border Width="76" Height="114" CornerRadius="3" Background="{DynamicResource ThBg2}">
@@ -268,10 +270,20 @@
                                            TextTrimming="CharacterEllipsis" MaxWidth="600" Margin="0,2,0,0" />
                             </StackPanel>
                         </StackPanel>
+                        <ToggleButton x:Name="PagesToggle" Grid.Column="2" Content="Pages" VerticalAlignment="Bottom"
+                                      Padding="10,4" Click="OnTogglePages"
+                                      ToolTip.Tip="Show this book's pages, and choose which one is its cover" />
+                        </Grid>
+                    </Border>
+
+                    <!--the open book's pages, on demand: reading them costs a pass over the archive-->
+                    <Border x:Name="PageStripRow" Grid.Row="1" Padding="16,8" IsVisible="False"
+                            BorderBrush="{DynamicResource ThSep}" BorderThickness="0,0,0,1">
+                        <local:PageStrip x:Name="Pages" />
                     </Border>
 
                     <!--filters VisibleFields within the current file; distinct from FileFilterBox, which filters the sidebar list-->
-                    <Grid x:Name="EditorSearchRow" Grid.Row="1" ColumnDefinitions="Auto,*" Margin="16,8,16,0">
+                    <Grid x:Name="EditorSearchRow" Grid.Row="2" ColumnDefinitions="Auto,*" Margin="16,8,16,0">
                         <!--only on a narrow screen, where the editor replaces the file list instead of sitting beside it-->
                         <Button x:Name="BackToListButton" Grid.Column="0" Content="‹ Books" Height="32" Margin="0,0,8,0"
                                 IsVisible="False" Click="OnBackToList" />
@@ -284,7 +296,7 @@
                     <!--auto-width tabs, not stretching evenly: a UniformGrid ItemsPanel clipped longer labels at 5 uneven widths.
                         TabItem:selected sets its own FontSize in FluentTheme (a style beats inheritance), so both states below need
                         an explicit override, not just one on the TabControl itself.-->
-                    <TabControl Grid.Row="2" x:Name="EditorTabs" Height="44" Margin="16,10,16,0" FontSize="14"
+                    <TabControl Grid.Row="3" x:Name="EditorTabs" Height="44" Margin="16,10,16,0" FontSize="14"
                                 SelectionChanged="OnEditorTabsSelectionChanged"
                                 IsVisible="{Binding HasSelection}">
                         <TabControl.Styles>
@@ -302,7 +314,7 @@
                         <TabItem Header="Extras" />
                     </TabControl>
 
-                    <ScrollViewer Grid.Row="3" Padding="16,10">
+                    <ScrollViewer Grid.Row="4" Padding="16,10">
                         <!--the width cap lives on a star column, not on the list: MaxWidth with Left alignment
                             sized the list to its widest value, so field boxes changed width from tab to tab
                             (and Stretch would centre it once capped). Column 0's MaxWidth is set from
@@ -312,7 +324,7 @@
                                           FontSize="{Binding EditorFontSize}" FontFamily="{Binding EditorFontFamily}" />
                         </Grid>
                     </ScrollViewer>
-                    <TextBlock Grid.Row="3" Text="Open a comic archive to begin" Opacity="0.5" FontSize="16"
+                    <TextBlock Grid.Row="4" Text="Open a comic archive to begin" Opacity="0.5" FontSize="16"
                                HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasSelection}" />
                 </Grid>
             </Grid>

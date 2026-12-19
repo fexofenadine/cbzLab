@@ -61,8 +61,8 @@
     <div class="features">
       <div class="feature">
         <h3>CBZ &amp; CBR, read and write</h3>
-        <p>Reads both formats by content, not extension. Writes are atomic - a crash mid-save
-          can't corrupt your comics - and a save never alters the page images.</p>
+        <p>Reads both formats by content, not extension. Saves are crash-safe - an interrupted
+          save is undone at the next start - and a save never alters the page images.</p>
       </div>
       <div class="feature">
         <h3>Batch editing</h3>
@@ -163,7 +163,7 @@
     <div class="docs-grid">
       <div class="doc-card">
         <h3>Code signing policy</h3>
-        <p>We have applied to SignPath Foundation for free code signing of the Windows build. Until that is approved, the Windows executable is not code-signed. Once it is, this page will say: "Free code signing provided by SignPath.io, certificate by SignPath Foundation". Signed builds will come only from the automated GitHub Actions release workflow, and every release is approved by hand before signing. Roles: author, reviewer and approver are all <a href="https://github.com/fexofenadine">fexofenadine</a>. The Android APKs are already signed with the project's own release key.</p>
+        <p>The Windows and Linux executables are not code-signed at present, so Windows SmartScreen may warn about the download. Release builds come only from the automated GitHub Actions release workflow, built from this repository's source. Roles: author, reviewer and approver are all <a href="https://github.com/fexofenadine">fexofenadine</a>. The Android APKs are signed with the project's own release key.</p>
       </div>
       <div class="doc-card">
         <h3>Privacy</h3>

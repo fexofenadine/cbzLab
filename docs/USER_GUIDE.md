@@ -138,10 +138,24 @@ end to scroll it left/right rather than wrapping to a second row.
   warning: saving it replaces that ComicInfo.xml with only what you've filled in.
 - Numeric fields also validate as you type: an invalid value gets a red outline
   and an inline message straight away, rather than waiting until you save.
-- Writes are atomic: the new archive is built as a temporary file and swapped in
-  only when complete, so a crash mid-save can't corrupt your comics.
-- Page images and any `<Pages>` element in the existing XML are preserved
-  byte-for-byte in spirit - only the flat metadata elements are touched.
+- Saves are crash-safe. A CBZ save normally rewrites just ComicInfo.xml at the end
+  of the archive, which is fast even on a network share; the bytes it replaces are
+  journalled first, so if cbzLab stops mid-save the next start puts the book back.
+  Other saves build the new archive beside the original and swap it in when complete.
+- If another program changed a book after cbzLab opened it, saving asks before
+  replacing that book's metadata.
+- Page images are never re-encoded by a save, and any `<Pages>` element in the
+  existing XML is kept - only the flat metadata elements, and the cover mark (below),
+  are touched.
+
+## Pages and the cover
+
+The **Pages** button beside the cover in the editor shows the book's pages as
+thumbnails (read-only). Select one and choose **Set as Cover**, or double-click it,
+to mark it as the book's front cover in ComicInfo.xml (`Type="FrontCover"` in
+`<Pages>`). Readers that honour it, and cbzLab's own thumbnails, show that page as
+the cover. It's an edit like any other: unsaved until you save, and undoable.
+**Use Default Cover** removes the mark. Pages load only while the strip is open.
 
 ## CBR (RAR) writing - important
 

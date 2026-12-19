@@ -80,7 +80,13 @@ public partial class MainView : UserControl
         {
             if (e.PropertyName == nameof(MainViewModel.EditorFieldsMaxWidth))
                 ApplyFieldColumnWidth();
+            else if (e.PropertyName is nameof(MainViewModel.CurrentFile) or nameof(MainViewModel.IsSingleFileMode)
+                     or nameof(MainViewModel.IsCompactHeight))
+                UpdatePageStrip();
         };
+        Pages.Attach(_actions.Archive);
+        Pages.CoverChosen += _actions.SetCover;
+        PagesToggle.IsChecked = _settings.Settings.ShowPageStrip;
         RebuildGridColumns();
         RebuildToolbar();
         BuildRecentMenu();
@@ -559,6 +565,27 @@ public partial class MainView : UserControl
     }
 
     private async void OnReopenLastClosed(object? sender, RoutedEventArgs e) => await _actions.ReopenLastClosedAsync();
+
+    //---------------------------------------------------------------- page strip
+
+    //one-way IsChecked plus a click handler: a two-way bool? binding didn't round-trip (see slice 2)
+    private void OnTogglePages(object? sender, RoutedEventArgs e)
+    {
+        _settings.Settings.ShowPageStrip = PagesToggle.IsChecked == true;
+        _settings.Save();
+        UpdatePageStrip();
+    }
+
+    //shown for one book at a time, beside its cover header; hidden, it lets go of every thumbnail
+    private void UpdatePageStrip()
+    {
+        var show = _settings.Settings.ShowPageStrip && _viewModel.IsSingleFileMode && !_viewModel.IsCompactHeight;
+        PageStripRow.IsVisible = show;
+        if (show)
+            Pages.Show(_viewModel.CurrentFile);
+        else
+            Pages.Clear();
+    }
     //---------------------------------------------------------------- selection / tabs
 
     private async void FileList_SelectionChanged(object? sender, SelectionChangedEventArgs e)

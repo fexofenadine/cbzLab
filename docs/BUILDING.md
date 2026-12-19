@@ -181,8 +181,10 @@ cbzLab.Tests/              xUnit tests for the pure/injectable services and help
 
 A few things worth knowing before changing this code:
 
-- Archive writes always go temp-file-then-atomic-replace (`ArchiveService`).
-  Don't "optimise" that away.
+- Archive writes are crash-safe (`ArchiveService`): a CBZ save normally rewrites only the
+  archive's tail in place (`ZipTailSave`), journalling the bytes it replaces first so the next
+  start can undo an interrupted save; everything else is built beside the original and swapped in.
+  Don't weaken either path.
 - `ThemeService` mutates a fixed set of shared `SolidColorBrush` instances
   registered into `Application.Resources` as `Th*` keys. Any
   `DynamicResource`-bound control repaints automatically when a brush's

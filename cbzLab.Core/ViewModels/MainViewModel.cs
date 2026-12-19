@@ -579,8 +579,16 @@ public class MainViewModel : ViewModelBase
 
     public List<ComicFileViewModel> DirtyFiles() => OpenFiles.Where(f => f.IsDirty).ToList();
 
+    /// <summary>A book's chosen cover page changed (an edit, undo, revert or paste): its thumbnail is stale.</summary>
+    public event Action<ComicFileViewModel>? CoverChoiceChanged;
+
     private void FileOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(ComicFileViewModel.CoverChoice) && sender is ComicFileViewModel changed)
+        {
+            CoverChoiceChanged?.Invoke(changed);
+            return;
+        }
         if (e.PropertyName != nameof(ComicFileViewModel.IsDirty))
             return;
         if (_deferDepth > 0)

@@ -103,6 +103,9 @@ public class SchemaService
     //persists a discovered non-schema tag as an editable Extras field; returns true if newly registered
     public bool RegisterExtraTag(string tag)
     {
+        //the cover choice rides along with the values but is no field of its own
+        if (ComicInfoXml.IsPseudoTag(tag))
+            return false;
         if (_byTag.ContainsKey(tag))
             return false;
 

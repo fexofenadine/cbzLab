@@ -37,6 +37,9 @@ public static class ComicInfoXml
                 if (!el.HasElements)
                     values.TryAdd(el.Name.LocalName, el.Value);
             }
+
+            if (FindFrontCover(doc.Root) is { } cover)
+                values[FrontCoverTag] = cover.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
         catch
         {
@@ -66,7 +69,13 @@ public static class ComicInfoXml
 
         foreach (var (tag, value) in values)
         {
-            var el = root.Elements().FirstOrDefault(e => e.Name.LocalName == tag && !e.HasElements);
+            if (tag == FrontCoverTag)
+            {
+                SetFrontCover(root, value);
+                continue;
+            }
+
+            var el =root.Elements().FirstOrDefault(e => e.Name.LocalName == tag && !e.HasElements);
             if (string.IsNullOrEmpty(value))
             {
                 el?.Remove();
@@ -82,6 +91,98 @@ public static class ComicInfoXml
         }
 
         return Serialise(doc);
+    }
+
+    /// <summary>
+    /// Not an element: the page marked Type="FrontCover" in &lt;Pages&gt;, as its 0-based Image index.
+    /// It travels with the flat values so a cover choice gets undo, dirty tracking, revert and
+    /// autosave like any field. The '@' can't start an xml element name, so it never meets a real tag.
+    /// </summary>
+    public const string FrontCoverTag = "@FrontCover";
+
+    /// <summary>Values that aren't elements of their own, so never offered as fields.</summary>
+    public static bool IsPseudoTag(string tag) => tag.StartsWith('@');
+
+    private const string FrontCover = "FrontCover";
+
+    //Type is a space-separated list in the schema ("FrontCover Story" is allowed); the first page carrying it wins
+    public static int? FindFrontCover(XElement root)
+    {
+        foreach (var page in PageElements(root))
+        {
+            if (HasType(page, FrontCover) && ImageIndex(page) is { } index)
+                return index;
+        }
+        return null;
+    }
+
+    private static IEnumerable<XElement> PageElements(XElement root) =>
+        root.Elements().Where(e => e.Name.LocalName == "Pages").Take(1)
+            .SelectMany(p => p.Elements().Where(e => e.Name.LocalName == "Page"));
+
+    private static int? ImageIndex(XElement page) =>
+        int.TryParse((string?)page.Attribute("Image"), System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture, out var i) ? i : null;
+
+    private static string[] Types(XElement page) =>
+        ((string?)page.Attribute("Type") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+    private static bool HasType(XElement page, string type) => Types(page).Contains(type, StringComparer.Ordinal);
+
+    //moves the FrontCover mark to page `value` ("" removes it). Only the mark moves: every other page
+    //entry and attribute (sizes, bookmarks, other types) a tagger wrote is kept as it was. A page with
+    //no entry yet gets a minimal one; a page entry left with nothing but its Image is dropped again
+    private static void SetFrontCover(XElement root, string value)
+    {
+        int? target = int.TryParse(value, System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture, out var t) ? t : null;
+        if (FindFrontCover(root) == target)
+            return;
+
+        var ns = root.Name.Namespace;
+        var pages = root.Elements().FirstOrDefault(e => e.Name.LocalName == "Pages");
+
+        foreach (var page in PageElements(root).ToList())
+        {
+            if (!HasType(page, FrontCover))
+                continue;
+            var rest = Types(page).Where(x => x != FrontCover).ToList();
+            if (rest.Count > 0)
+                page.SetAttributeValue("Type", string.Join(' ', rest));
+            else
+                page.Attribute("Type")?.Remove();
+            if (page.Attributes().All(a => a.Name.LocalName == "Image"))
+                page.Remove();
+        }
+
+        if (target is { } index)
+        {
+            if (pages is null)
+            {
+                pages = new XElement(ns + "Pages");
+                InsertInSchemaOrder(root, pages);
+            }
+            var existing = pages.Elements().FirstOrDefault(e => e.Name.LocalName == "Page" && ImageIndex(e) == index);
+            if (existing is not null)
+            {
+                existing.SetAttributeValue("Type", string.Join(' ', Types(existing).Prepend(FrontCover)));
+            }
+            else
+            {
+                var entry = new XElement(ns + "Page",
+                    new XAttribute("Image", index.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                    new XAttribute("Type", FrontCover));
+                //kept in Image order, as taggers write them
+                var after = pages.Elements().FirstOrDefault(e => e.Name.LocalName == "Page" && ImageIndex(e) > index);
+                if (after is not null)
+                    after.AddBeforeSelf(entry);
+                else
+                    pages.Add(entry);
+            }
+        }
+
+        if (pages is not null && !pages.HasElements && pages.Parent is not null)
+            pages.Remove();
     }
 
     /// <summary>

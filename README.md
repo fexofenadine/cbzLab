@@ -83,15 +83,13 @@ libraries keep their own licences.
 
 ## Code signing policy
 
-We have applied to [SignPath Foundation](https://signpath.org) for free code signing of
-the Windows build. **Until that is approved, the Windows executable is not code-signed.**
-Once it is, this section will read: "Free code signing provided by
-[SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org)".
+**The Windows and Linux executables are not code-signed at present**, so Windows SmartScreen
+may warn about the download.
 
-- Signed builds come only from the automated GitHub Actions release workflow, built from
-  this repository's source, and every release is approved by hand before signing.
+- Release builds come only from the automated GitHub Actions release workflow, built from
+  this repository's source.
 - Roles: author, reviewer and approver are all [fexofenadine](https://github.com/fexofenadine).
-- The Android APKs are already signed with the project's own release key.
+- The Android APKs are signed with the project's own release key.
 
 ## Privacy
 

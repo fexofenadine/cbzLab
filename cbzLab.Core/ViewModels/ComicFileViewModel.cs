@@ -257,7 +257,12 @@ public class ComicFileViewModel : ViewModelBase
         RecomputeDirty();
         if (tag is "Series" or "Number" or "Volume")
             UpdateSubtitle();
+        if (tag == ComicInfoXml.FrontCoverTag)
+            OnPropertyChanged(nameof(CoverChoice));
     }
+
+    /// <summary>The page chosen as the cover (0-based, as text), or "" for the default first/last page.</summary>
+    public string CoverChoice => GetValue(ComicInfoXml.FrontCoverTag);
 
     public string GetValue(string tag) =>
         CurrentValues.TryGetValue(tag, out var v) ? v : "";
@@ -266,10 +271,13 @@ public class ComicFileViewModel : ViewModelBase
     public void ReplaceCurrentValues(Dictionary<string, string> values)
     {
         var before = CurrentValues;
+        var coverBefore = CoverChoice;
         CurrentValues = new Dictionary<string, string>(values, StringComparer.Ordinal);
         EditVersion++;
         RecomputeDirty();
         UpdateSubtitle();
+        if (CoverChoice != coverBefore)
+            OnPropertyChanged(nameof(CoverChoice));
 
         if (ValueChanged is null)
             return;
@@ -341,6 +349,7 @@ public class ComicFileViewModel : ViewModelBase
     //used by Revert
     public void ReloadFrom(byte[]? rawXml, Dictionary<string, string> values, int detectedPageCount)
     {
+        var coverBefore = CoverChoice;
         RawXml = rawXml;
         SavedValues = new Dictionary<string, string>(values, StringComparer.Ordinal);
         CurrentValues = new Dictionary<string, string>(values, StringComparer.Ordinal);
@@ -349,6 +358,8 @@ public class ComicFileViewModel : ViewModelBase
         EditVersion++;
         RecomputeDirty();
         UpdateSubtitle();
+        if (CoverChoice != coverBefore)
+            OnPropertyChanged(nameof(CoverChoice));
         Reloaded?.Invoke(this);
     }
 

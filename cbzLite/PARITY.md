@@ -14,6 +14,7 @@ Keep this up to date when either edition gains or changes a feature.
 | Save (Ctrl+S) | Same | Saves in place in Chrome/Edge; elsewhere the edited copy is downloaded |
 | Save As… (Ctrl+Shift+S) | Same, CBZ only | |
 | Save All (Ctrl+Alt+S) | Same | No per-file format picker, since there's only CBZ |
+| Export List as CSV… | Not included | Not yet built for cbzLite |
 | Revert | Same | Files opened without a handle revert to their last opened or saved state |
 | Remove from List | Same | |
 | Close (Ctrl+W) | Same, menu only | Browsers keep Ctrl+W for closing the tab |
@@ -70,6 +71,9 @@ Keep this up to date when either edition gains or changes a feature.
 | File list filter, sort, multi-select, Delete, row ✕ | Same | |
 | File list menu: Open Containing Folder | Desktop only | A page can't open folders |
 | Drag and drop to open | Same | |
+| Page strip and Set as Cover | Not included | Not yet built for cbzLite; a FrontCover mark the desktop wrote is kept when cbzLite saves |
+| Warning before saving over a book changed on disk | Not included | |
+| Icon toolbar | Not included | cbzLite's toolbar keeps its text buttons |
 | Unreadable ComicInfo.xml warning | Same | |
 | Autosave and crash recovery | Not included | The browser warns before leaving with unsaved changes |
 | Settings backup export/import | Not included | Preferences live in the browser's storage |
