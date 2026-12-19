@@ -633,6 +633,17 @@ public partial class MainView : UserControl
             SearchBox.Focus(NavigationMethod.Tab);
             e.Handled = true;
         }
+        //ctrl+a from anywhere that doesn't select text itself (after opening a folder focus is on the
+        //button or menu used, not the list): selects every open file and moves focus to the list, so
+        //arrows and Delete work next. a text box or the grid handles its own ctrl+a before this
+        else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.A
+                 && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is not TextBox
+                 && _viewModel.OpenFiles.Count > 0)
+        {
+            FileList.Focus(NavigationMethod.Tab);
+            FileList.SelectAll();
+            e.Handled = true;
+        }
     }
 
     //attached to FileList directly so it doesn't fight text selection/deletion in a field
