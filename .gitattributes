@@ -1,0 +1,7 @@
+#text files are LF in the repository and on disk, whichever system checked them out: the working folder
+#is shared between windows and linux, and scripts written with CRLF don't run on linux
+* text=auto eol=lf
+*.sln text eol=crlf
+*.png binary
+*.ico binary
+*.woff2 binary

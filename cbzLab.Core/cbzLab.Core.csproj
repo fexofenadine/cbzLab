@@ -15,19 +15,14 @@
   <ItemGroup>
     <!--Avalonia's core only: the view models use its Bitmap (covers) and Thickness (spacing), and
         ThemeService its resource brushes, all of which run on every platform Avalonia does-->
-    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia" />
     <!--cbr (rar) reading in ArchiveService-->
-    <PackageReference Include="SharpCompress" Version="0.50.12" />
+    <PackageReference Include="SharpCompress" />
     <!--already present transitively as Avalonia's own rendering backend, so referencing it
-        directly costs no extra payload - pinned to the same version Avalonia.Skia resolves.
+        directly costs no extra payload; see Directory.Packages.props for why its version is pinned.
         Used by FooterTrimService for the one job Avalonia's own Bitmap can't do: decoding a
-        page, cropping it, and re-encoding as jpeg at a chosen quality.
-        Must NOT be bumped independently of Avalonia: the managed SkiaSharp version has to
-        match the native libSkiaSharp that Avalonia.Skia bundles, or it throws at runtime
-        (native 119 vs managed 152 is exactly what broke CI when this was auto-bumped to
-        4.152.1). Move it only when Avalonia's own Skia dependency moves. Dependabot is told
-        to leave it alone in .github/dependabot.yml.-->
-    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+        page, cropping it, and re-encoding as jpeg at a chosen quality.-->
+    <PackageReference Include="SkiaSharp" />
   </ItemGroup>
 
   <ItemGroup>

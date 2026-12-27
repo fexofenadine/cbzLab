@@ -33,3 +33,40 @@ jobs:
 
       - name: Test
         run: dotnet test cbzLab.Tests/cbzLab.Tests.csproj -c Release
+
+  #the android app isn't in cbzLab.sln, so without this a change that breaks it only shows up when a
+  #release is cut. unsigned and one abi: this only asks whether it builds
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install the .NET Android workload
+        run: dotnet workload install android
+
+      - name: Install the Android SDK pieces
+        run: >
+          dotnet build cbzLab.Android/cbzLab.Android.csproj
+          -t:InstallAndroidDependencies -f net10.0-android
+          -p:AndroidSdkDirectory="$ANDROID_HOME"
+          -p:JavaSdkDirectory="$JAVA_HOME"
+          -p:AcceptAndroidSDKLicenses=True
+
+      - name: Build (Release, x64)
+        run: >
+          dotnet build cbzLab.Android/cbzLab.Android.csproj
+          -c Release -p:ApkAbis=android-x64
+          -p:AndroidSdkDirectory="$ANDROID_HOME"
+          -p:JavaSdkDirectory="$JAVA_HOME"
