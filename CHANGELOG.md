@@ -10,6 +10,24 @@
 
 ## cbzLab (Avalonia)
 
+### Unreleased
+
+- **Edits made during a save are no longer lost.** Anything typed while a slow save was running was
+  marked as saved without being written; it now stays an unsaved edit. A second save can't start until
+  the first has finished. Fixed in cbzLite too.
+- **Cancelling Save All while closing keeps the app open.** It used to close anyway and throw the
+  remaining edits away.
+- **Crash recovery keeps what it can't restore yet.** Drafts for a book on an offline share, or one that
+  wouldn't open, are offered again next time instead of being deleted. Two copies of cbzLab running at
+  once no longer offer or clear each other's drafts.
+- **Stray control characters no longer break a save.** Characters XML can't hold are dropped.
+- **Saves wait for the book to be free**, for up to five seconds, instead of failing at once when a
+  cover, a page or another program is still reading it. An in-place save now keeps its safety copy until
+  the disk or server confirms the write.
+- **Combine and Trim refuse to write over a book that's open.**
+- **An update's installer no longer starts twice** when closing with unsaved changes.
+- **Android: a save the system kills part-way is put right on the next start.**
+
 ### 3.4.0 - 20/12/2026
 
 - **Toolbar groups and more buttons.** The toolbar is split into titled groups - File, Edit, Tools,

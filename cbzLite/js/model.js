@@ -114,9 +114,10 @@
                 this.updateSubtitle();
         }
 
-        markSaved(newRawXml, { source, entries, name } = {}) {
+        //written is what buildWriteValues gave the save: anything typed while it ran stays an unsaved edit
+        markSaved(newRawXml, { source, entries, name, written } = {}) {
             this.rawXml = newRawXml;
-            this.saved = new Map(this.current);
+            this.saved = new Map([...(written || this.current)].filter(([, value]) => value));
             if (source)
                 this.source = source;
             if (entries)

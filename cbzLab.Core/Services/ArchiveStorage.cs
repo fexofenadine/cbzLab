@@ -24,6 +24,9 @@ public interface IArchiveStorage
     //no atomic swap, so an implementation keeps a backup and restores it if the write fails
     void Replace(string id, string tempFile);
 
+    //puts back anything a Replace was killed in the middle of; the names of what was restored
+    IReadOnlyList<string> RecoverInterrupted();
+
     //called with the id of anything a picker returned, so a document's access can be kept for next time
     void Keep(string id);
 }
@@ -42,7 +45,14 @@ public sealed class FileArchiveStorage : IArchiveStorage
 
     public DateTime? Modified(string id) => new FileInfo(id).LastWriteTime;
 
-    public void Replace(string id, string tempFile) => File.Move(tempFile, id, overwrite: true);
+    public void Replace(string id, string tempFile) => FileRetry.WhileInUse(() =>
+    {
+        File.Move(tempFile, id, overwrite: true);
+        return true;
+    });
+
+    //a rename either happened or didn't
+    public IReadOnlyList<string> RecoverInterrupted() => Array.Empty<string>();
 
     public void Keep(string id)
     {

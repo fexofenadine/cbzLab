@@ -254,7 +254,8 @@ public static partial class ZipTailSave
     /// </summary>
     public static bool TrySave(string path, byte[] xml, string journalDir, LogService log)
     {
-        using var file = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None, 1 << 16);
+        using var file = FileRetry.WhileInUse(() =>
+            new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None, 1 << 16));
         var plan = Plan(file, xml, DateTime.Now);
         if (plan is null)
             return false;
@@ -270,6 +271,9 @@ public static partial class ZipTailSave
             file.SetLength(plan.Cut);
             file.Seek(plan.Cut, SeekOrigin.Begin);
             file.Write(plan.NewTail);
+            //all the way to the disk or the server: a share can accept a write and only fail it later, and
+            //the journal must still be there if it does
+            file.Flush(true);
             file.Dispose();
         }
         catch (Exception writeError)
@@ -280,6 +284,7 @@ public static partial class ZipTailSave
                 file.SetLength(plan.Cut);
                 file.Seek(plan.Cut, SeekOrigin.Begin);
                 file.Write(originalTail);
+                file.Flush(true);
                 file.Dispose();
                 File.Delete(journalPath);
             }
@@ -370,6 +375,7 @@ public static partial class ZipTailSave
                         file.SetLength(journal.Cut);
                         file.Seek(journal.Cut, SeekOrigin.Begin);
                         file.Write(originalTail);
+                        file.Flush(true);
                         restored.Add(journal.Path);
                         log.Warning($"Restored '{journal.Path}' after an interrupted save");
                     }

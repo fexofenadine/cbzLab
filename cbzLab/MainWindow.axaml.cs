@@ -15,6 +15,7 @@ public partial class MainWindow : Window
 {
     private readonly UpdateService _updateService;
     private bool _forceClose;
+    private bool _confirmingClose;
 
     //set by HandleUpdateCheckResultAsync once an update has been downloaded and is
     //ready to install; launched from PersistUiState right before the app actually
@@ -108,12 +109,23 @@ public partial class MainWindow : Window
             return;
         }
 
+        //asked once: closing again while the question is up mustn't stack a second one
         e.Cancel = true;
-        if (!await View.ConfirmCloseAsync())
+        if (_confirmingClose)
             return;
+        _confirmingClose = true;
+        try
+        {
+            if (!await View.ConfirmCloseAsync())
+                return;
+        }
+        finally
+        {
+            _confirmingClose = false;
+        }
 
+        //comes back through here, which is where the state is saved and any update started - once
         _forceClose = true;
-        PersistUiState();
         Close();
     }
 

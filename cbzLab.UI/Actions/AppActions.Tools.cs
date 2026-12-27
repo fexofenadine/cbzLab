@@ -538,7 +538,17 @@ public sealed partial class AppActions
                     new FilePickerFileType("Comic ZIP archive") { Patterns = new[] { "*.cbz" } },
                 },
             });
-            return target is null ? null : ArchiveStorage.IdOf(target.Path);
+            if (target is null)
+                return null;
+
+            //the picker confirms replacing a file on disk, but not one that's open here: its entry in the
+            //list would go on describing the book that was there before
+            var path = ArchiveStorage.IdOf(target.Path);
+            if (ViewModel.FindByPath(path) is null)
+                return path;
+            await MessageDialog.ShowAsync(Owner, "Can't save there",
+                $"{ArchiveStorage.Current.Name(path)} is also open here. Close it first, or choose another name.");
+            return null;
         }
         catch (Exception ex)
         {

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using Android.Content;
@@ -20,7 +21,7 @@ public sealed class AndroidArchiveStorage : IArchiveStorage
     public AndroidArchiveStorage(Context context)
     {
         _resolver = context.ContentResolver ?? throw new InvalidOperationException("no content resolver");
-        _backupDir = Path.Combine(context.CacheDir!.AbsolutePath, "save-backups");
+        _backupDir = Path.Combine(context.FilesDir!.AbsolutePath, "save-backups");
         Directory.CreateDirectory(_backupDir);
     }
 
@@ -150,9 +151,16 @@ public sealed class AndroidArchiveStorage : IArchiveStorage
 
         //the original, kept until the new copy has been read back and found identical
         var backup = Path.Combine(_backupDir, Guid.NewGuid().ToString("N") + ".bak");
+        var note = backup + ".txt";
         using (var source = OpenRead(id))
         using (var copy = File.Create(backup))
+        {
             source.CopyTo(copy);
+            copy.Flush(true);
+        }
+        //written only once the backup is whole: if the app is killed from here on, RecoverInterrupted
+        //finds the note and knows which book to check, and what a finished save of it would look like
+        File.WriteAllLines(note, new[] { id, expected });
 
         try
         {
@@ -182,11 +190,55 @@ public sealed class AndroidArchiveStorage : IArchiveStorage
                 throw new IOException($"Saving failed ({ex.Message}) and the original couldn't be put back "
                     + $"({restoreEx.Message}). A copy of it is at {backup}", ex);
             }
-            File.Delete(backup);
+            Discard(backup);
             throw new IOException($"Saving failed ({ex.Message}); the original was put back unchanged.", ex);
         }
 
+        Discard(backup);
+    }
+
+    private static void Discard(string backup)
+    {
+        //the note first: a backup without one is never put back
+        File.Delete(backup + ".txt");
         File.Delete(backup);
+    }
+
+    public IReadOnlyList<string> RecoverInterrupted()
+    {
+        var restored = new List<string>();
+        foreach (var backup in Directory.GetFiles(_backupDir, "*.bak"))
+        {
+            var note = File.Exists(backup + ".txt") ? File.ReadAllLines(backup + ".txt") : Array.Empty<string>();
+            if (note.Length < 2)
+            {
+                //killed while the backup was being made, before the book was touched
+                Discard(backup);
+                continue;
+            }
+            try
+            {
+                var now = Hash(note[0]);
+                if (now != note[1] && now != Hash(backup))
+                {
+                    using (var target = OpenForWrite(note[0]))
+                    using (var original = File.OpenRead(backup))
+                    {
+                        original.CopyTo(target);
+                        target.Flush(true);
+                    }
+                    if (Hash(note[0]) != Hash(backup))
+                        continue;
+                    restored.Add(Name(note[0]));
+                }
+                Discard(backup);
+            }
+            catch (Exception)
+            {
+                //the document can't be reached now; the backup is kept for next time
+            }
+        }
+        return restored;
     }
 
     private string Hash(string idOrPath)

@@ -1212,16 +1212,17 @@
                     file.source = fresh.get(file);
                     file.entries = await LiteZip.list(file.source);
                 }
-                const xml = LiteComicInfo.build(file.rawXml, file.buildWriteValues());
+                const written = file.buildWriteValues();
+                const xml = LiteComicInfo.build(file.rawXml, written);
                 const blob = await LiteArchive.save(file.source, file.entries, xml);
                 if (inPlace.get(file)) {
                     await writeToHandle(file.handle, blob);
                     const fresh = await file.handle.getFile();
-                    file.markSaved(xml, { source: fresh, entries: await LiteZip.list(fresh) });
+                    file.markSaved(xml, { source: fresh, entries: await LiteZip.list(fresh), written });
                     saved.push(file);
                 } else {
                     download(blob, file.name);
-                    file.markSaved(xml);
+                    file.markSaved(xml, { written });
                     downloaded.push(file);
                 }
             } catch (e) {
@@ -1276,12 +1277,13 @@
             if (errors.length > 0 && !(await showValidation(errors)))
                 return;
             try {
-                const xml = LiteComicInfo.build(file.rawXml, file.buildWriteValues());
+                const written = file.buildWriteValues();
+                const xml = LiteComicInfo.build(file.rawXml, written);
                 const blob = await LiteArchive.save(file.source, file.entries, xml);
                 await writeToHandle(handle, blob);
                 const fresh = await handle.getFile();
                 file.handle = handle;
-                file.markSaved(xml, { source: fresh, entries: await LiteZip.list(fresh), name: handle.name });
+                file.markSaved(xml, { source: fresh, entries: await LiteZip.list(fresh), name: handle.name, written });
                 file.format = "cbz";
                 afterSave();
                 setStatus(`Saved as ${handle.name}`);
@@ -1298,10 +1300,11 @@
         if (errors.length > 0 && !(await showValidation(errors)))
             return;
         try {
-            const xml = LiteComicInfo.build(file.rawXml, file.buildWriteValues());
+            const written = file.buildWriteValues();
+            const xml = LiteComicInfo.build(file.rawXml, written);
             const blob = await LiteArchive.save(file.source, file.entries, xml);
             download(blob, name);
-            file.markSaved(xml, { name });
+            file.markSaved(xml, { name, written });
             file.format = "cbz";
             afterSave();
             setStatus(`Downloaded ${name} - the original file is unchanged`);

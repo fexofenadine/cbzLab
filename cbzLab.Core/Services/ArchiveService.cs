@@ -419,8 +419,10 @@ public class ArchiveService
     //where an in-place save keeps the bytes it replaces until it has finished (see ZipTailSave)
     public string SaveJournalDir => Path.Combine(_settings.ConfigDir, "save-journal");
 
-    /// <summary>Restores any book whose in-place save was interrupted; the paths restored.</summary>
-    public IReadOnlyList<string> RecoverInterruptedSaves() => ZipTailSave.Recover(SaveJournalDir, _log);
+    /// <summary>Restores any book whose in-place save was interrupted; the names of those restored.</summary>
+    public IReadOnlyList<string> RecoverInterruptedSaves() =>
+        ZipTailSave.Recover(SaveJournalDir, _log).Select(p => Path.GetFileName(p)!)
+            .Concat(ArchiveStorage.Current.RecoverInterrupted()).ToList();
 
     //a cbz saved back onto itself only rewrites its tail when it can (ZipTailSave): on a network share
     //that's a few kilobytes instead of the whole book read and written again. otherwise it rebuilds as a

@@ -11,12 +11,29 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const lite = path.join(here, "..");
 const read = (p) => readFileSync(p, "utf-8");
 
-for (const name of ["schema.js", "validation.js", "datefield.js", "filenameguess.js", "summaryheader.js", "csvexport.js"])
+for (const name of ["schema.js", "validation.js", "datefield.js", "filenameguess.js", "summaryheader.js", "csvexport.js", "comicinfo.js", "model.js"])
     runInThisContext(read(path.join(lite, "js", name)), { filename: name });
 
 const { LiteSchema, LiteValidation, LiteDate, LiteGuess, LiteSummaryHeader, LiteCsv } = globalThis;
 const schema = new LiteSchema.Schema(JSON.parse(read(path.join(lite, "..", "cbzLab", "Assets", "schema.json"))));
 const fixture = (name) => JSON.parse(read(path.join(here, "parity", name)));
+
+test("edits made while a save runs stay unsaved", () => {
+    const { ComicFile } = globalThis.LiteModel;
+    const file = new ComicFile({ name: "a.cbz", format: "cbz", entries: [], rawXml: null, values: new Map(), pageCount: 0 });
+    file.setValue("Title", "one");
+    const written = file.buildWriteValues();
+    file.setValue("Title", "two");
+    file.markSaved(null, { written });
+    assert.equal(file.isDirty, true);
+    file.setValue("Title", "one");
+    assert.equal(file.isDirty, false);
+});
+
+test("characters xml can't hold are dropped", () => {
+    const clean = globalThis.LiteComicInfo.withoutInvalidChars;
+    assert.equal(clean("a\u0001b\tc\u{1F600}\uD800d"), "ab\tc\u{1F600}d");
+});
 
 test("validation matches the shared fixtures", () => {
     for (const c of fixture("validation.json").cases) {

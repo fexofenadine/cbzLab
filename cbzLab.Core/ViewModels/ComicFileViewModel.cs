@@ -301,7 +301,6 @@ public class ComicFileViewModel : ViewModelBase
         OnPropertyChanged(nameof(ModifiedDisplay));
     }
 
-    //marks the file clean after a successful save
     //the file's size and last write time when cbzLab last read or wrote it: a save checks the file still
     //matches, so metadata another program (a library server, another tagger) wrote meanwhile isn't
     //silently replaced. null where the storage can't say (android documents)
@@ -326,10 +325,14 @@ public class ComicFileViewModel : ViewModelBase
         }
     }
 
-    public void MarkSaved(byte[] newRawXml, string? newPath = null, ArchiveFormat? newFormat = null)
+    //written is what BuildWriteValues gave the save: anything typed while the save was running isn't in
+    //it, and so stays an unsaved edit
+    public void MarkSaved(byte[] newRawXml, string? newPath = null, ArchiveFormat? newFormat = null,
+        IReadOnlyDictionary<string, string>? written = null)
     {
         RawXml = newRawXml;
-        SavedValues = new Dictionary<string, string>(CurrentValues, StringComparer.Ordinal);
+        SavedValues = (written ?? CurrentValues).Where(kv => kv.Value.Length > 0)
+            .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
         if (newPath is not null && newPath != Path)
         {
             Path = newPath;

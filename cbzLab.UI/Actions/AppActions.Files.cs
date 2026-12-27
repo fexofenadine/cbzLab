@@ -425,11 +425,31 @@ public sealed partial class AppActions
     }
 
     //shared save pipeline: validate, optionally confirm per-file formats, progress dialog for multi-file saves
-    public async Task<bool> SaveFilesAsync(List<ComicFileViewModel> files, bool confirmFormats)
-    {
-        if (files.Count == 0)
-            return true;
+    public async Task<bool> SaveFilesAsync(List<ComicFileViewModel> files, bool confirmFormats) =>
+        files.Count == 0 || await WhileNotSavingAsync(() => SaveFilesCoreAsync(files, confirmFormats));
 
+    //one save at a time: a second ctrl+s during a slow one (a network share) would write the same book twice at once
+    private readonly System.Threading.SemaphoreSlim _saveGate = new(1, 1);
+
+    private async Task<bool> WhileNotSavingAsync(Func<Task<bool>> action)
+    {
+        if (!_saveGate.Wait(0))
+        {
+            ViewModel.StatusText = "Still saving - try again in a moment";
+            return false;
+        }
+        try
+        {
+            return await action();
+        }
+        finally
+        {
+            _saveGate.Release();
+        }
+    }
+
+    private async Task<bool> SaveFilesCoreAsync(List<ComicFileViewModel> files, bool confirmFormats)
+    {
         var errors = files.SelectMany(f => Validation.Validate(f.FileName, f.CurrentValues)).ToList();
         if (errors.Count > 0 && !await ValidationDialog.ShowAsync(Owner, errors))
             return false;
@@ -525,12 +545,13 @@ public sealed partial class AppActions
             progress?.Report(i, plan.Count, file.FileName);
 
             var sourcePath = file.Path;
-            var xml = ComicInfoXml.Build(file.RawXml, file.BuildWriteValues());
             try
             {
+                var written = file.BuildWriteValues();
+                var xml = ComicInfoXml.Build(file.RawXml, written);
                 await Task.Run(() => Archive.Save(sourcePath, dest, format, xml));
-                _autosave.Clear(sourcePath);
-                file.MarkSaved(xml, dest, format);
+                file.MarkSaved(xml, dest, format, written);
+                DropDraft(file, sourcePath);
                 saved++;
                 if (SavePlanner.IsConversion(sourcePath, dest))
                     converted++;
@@ -548,6 +569,12 @@ public sealed partial class AppActions
         if (failures.Count > 0)
         {
             await MessageDialog.ShowAsync(Owner, "Some files could not be saved", string.Join("\n\n", failures));
+            return false;
+        }
+        if (saved < targets.Count)
+        {
+            //false, so a close that asked for this save doesn't go ahead without the rest
+            ViewModel.StatusText = $"Save cancelled - {saved} of {targets.Count} files saved";
             return false;
         }
 
@@ -588,18 +615,20 @@ public sealed partial class AppActions
     }
 
     //single file only - doesn't apply to a batch selection
-    public async Task SaveAsAsync()
+    public Task SaveAsAsync() => WhileNotSavingAsync(SaveAsCoreAsync);
+
+    private async Task<bool> SaveAsCoreAsync()
     {
         var file = ViewModel.CurrentFile;
         if (file is null || ViewModel.IsBatchMode)
         {
             ViewModel.StatusText = "Save As works on a single selected file";
-            return;
+            return false;
         }
 
         var path = await PickSaveTargetAsync(file);
         if (path is null)
-            return;
+            return false;
         var format = !ArchiveStorage.CanWriteCbr || !path.EndsWith(".cbr", StringComparison.OrdinalIgnoreCase)
             ? ArchiveFormat.Cbz
             : ArchiveFormat.Cbr;
@@ -609,36 +638,47 @@ public sealed partial class AppActions
         {
             await MessageDialog.ShowAsync(Owner, "Can't save there",
                 $"{ArchiveStorage.Current.Name(path)} is also open here. Close it first, or choose another name.");
-            return;
+            return false;
         }
 
         if (format == ArchiveFormat.Cbr && Archive.FindRarTool() is null)
         {
             await MessageDialog.ShowAsync(Owner, "No RAR tool available",
                 "Saving as CBR requires an external RAR tool. Set its path in Settings, or save as CBZ instead.");
-            return;
+            return false;
         }
 
         var errors = Validation.Validate(file.FileName, file.CurrentValues);
         if (errors.Count > 0 && !await ValidationDialog.ShowAsync(Owner, errors))
-            return;
+            return false;
 
-        var xml = ComicInfoXml.Build(file.RawXml, file.BuildWriteValues());
         try
         {
-            await Task.Run(() => Archive.Save(file.Path, path, format, xml));
-            _autosave.Clear(file.Path);
-            file.MarkSaved(xml, path, format);
+            var sourcePath = file.Path;
+            var written = file.BuildWriteValues();
+            var xml = ComicInfoXml.Build(file.RawXml, written);
+            await Task.Run(() => Archive.Save(sourcePath, path, format, xml));
+            file.MarkSaved(xml, path, format, written);
+            DropDraft(file, sourcePath);
             Settings.AddRecentFile(path);
             RaiseRecentFilesChanged();
             ViewModel.RefreshEditor();
             ViewModel.StatusText = $"Saved as {ArchiveStorage.Current.Name(path)}";
+            return true;
         }
         catch (Exception ex)
         {
             Log.Error($"Save As failed for '{file.Path}' -> '{path}'", ex);
             await MessageDialog.ShowAsync(Owner, "Save failed", ex.Message);
+            return false;
         }
+    }
+
+    //forgetting the version too, so an edit made while the save ran gets a new draft at the next tick
+    private void DropDraft(ComicFileViewModel file, string path)
+    {
+        _autosave.Clear(path);
+        _autosavedVersion.Remove(file);
     }
 
     //---------------------------------------------------------------- file lifecycle (revert/remove/close)

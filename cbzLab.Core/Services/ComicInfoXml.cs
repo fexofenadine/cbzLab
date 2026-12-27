@@ -67,15 +67,16 @@ public static class ComicInfoXml
         var root = doc.Root!;
         var ns = root.Name.Namespace;
 
-        foreach (var (tag, value) in values)
+        foreach (var (tag, rawValue) in values)
         {
+            var value = WithoutInvalidChars(rawValue);
             if (tag == FrontCoverTag)
             {
                 SetFrontCover(root, value);
                 continue;
             }
 
-            var el =root.Elements().FirstOrDefault(e => e.Name.LocalName == tag && !e.HasElements);
+            var el = root.Elements().FirstOrDefault(e => e.Name.LocalName == tag && !e.HasElements);
             if (string.IsNullOrEmpty(value))
             {
                 el?.Remove();
@@ -91,6 +92,26 @@ public static class ComicInfoXml
         }
 
         return Serialise(doc);
+    }
+
+    /// <summary>
+    /// Drops characters xml 1.0 can't hold at all, escaped or not: control characters pasted in from
+    /// elsewhere, and half a surrogate pair. One of them would otherwise make the whole save fail.
+    /// </summary>
+    public static string WithoutInvalidChars(string value)
+    {
+        if (value.All(XmlConvert.IsXmlChar))
+            return value;
+
+        var kept = new StringBuilder(value.Length);
+        for (var i = 0; i < value.Length; i++)
+        {
+            if (XmlConvert.IsXmlChar(value[i]))
+                kept.Append(value[i]);
+            else if (i + 1 < value.Length && char.IsSurrogatePair(value[i], value[i + 1]))
+                kept.Append(value[i]).Append(value[++i]);
+        }
+        return kept.ToString();
     }
 
     /// <summary>

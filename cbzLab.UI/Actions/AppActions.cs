@@ -152,7 +152,7 @@ public sealed partial class AppActions
         if (restored.Count > 0)
             await MessageDialog.ShowAsync(Owner, "Interrupted save undone",
                 "cbzLab was closed in the middle of saving, so these books were put back exactly as they were "
-                + "before that save:\n\n" + string.Join("\n", restored.Select(System.IO.Path.GetFileName))
+                + "before that save:\n\n" + string.Join("\n", restored)
                 + "\n\nThe edits themselves weren't lost: if they're in the autosave, you'll be offered them next.");
 
         if (startupPaths.Count > 0)
@@ -166,6 +166,11 @@ public sealed partial class AppActions
     /// </summary>
     public async Task<bool> ConfirmCloseAsync()
     {
+        //a save already under way is let finish first: closing in the middle of it is what the journal
+        //is for, not something to choose
+        await _saveGate.WaitAsync();
+        _saveGate.Release();
+
         var dirty = ViewModel.DirtyFiles();
         if (dirty.Count == 0)
             return true;
@@ -190,7 +195,8 @@ public sealed partial class AppActions
         //a draft still being written would land after the clear and be offered back anyway, so it's let finish first
         _autosaveTimer.Stop();
         try { _autosaveWrite?.Wait(TimeSpan.FromSeconds(5)); } catch { /* its failure is already logged */ }
-        _autosave.ClearAll();
+        _autosave.ClearSession();
+        _autosave.Dispose();
     }
 
     //---------------------------------------------------------------- autosave
@@ -203,7 +209,12 @@ public sealed partial class AppActions
 
     //writes any unsaved edits to their crash-recovery drafts now, rather than at the next timer tick
     //- for a phone about to move the app to the background, where it can be killed without warning
-    public void FlushAutosave() => SnapshotDirtyFiles();
+    //- so it waits for them to be written, but never long enough for the system to call the app hung
+    public void FlushAutosave()
+    {
+        SnapshotDirtyFiles();
+        try { _autosaveWrite?.Wait(TimeSpan.FromSeconds(2)); } catch { /* its failure is already logged */ }
+    }
 
     /// <summary>
     /// Writes a crash-recovery draft for each unsaved file changed since its last draft. Used to
@@ -256,16 +267,19 @@ public sealed partial class AppActions
         }
     }
 
-    //leftover drafts mean the last session ended uncleanly (crash, force-kill, power loss) -
-    //PrepareForExit clears the whole autosave folder on every clean exit, so anything still
-    //here was never cleanly resolved one way or the other
+    //leftover drafts mean an earlier session ended uncleanly (crash, force-kill, power loss). a draft for
+    //a book that can't be reached now (a share that's offline), or that then won't open, is kept and
+    //offered again next time
     private async Task OfferAutosaveRecoveryAsync()
     {
-        var drafts = _autosave.LoadAll().Where(d => ArchiveStorage.Current.Exists(d.OriginalPath)).ToList();
+        var (drafts, names) = await Task.Run(() =>
+        {
+            var reachable = _autosave.LoadLeftovers().Where(d => ArchiveStorage.Current.Exists(d.OriginalPath)).ToList();
+            return (reachable, reachable.Select(d => ArchiveStorage.Current.Name(d.OriginalPath)).ToList());
+        });
         if (drafts.Count == 0)
             return;
 
-        var names = drafts.Select(d => ArchiveStorage.Current.Name(d.OriginalPath));
         var restore = await ConfirmDialog.ShowAsync(Owner, "Restore unsaved changes",
             "cbzLab didn't close cleanly last time. Unsaved changes were found for:\n\n"
             + string.Join("\n", names) + "\n\nRestore them?", "Restore");
@@ -273,6 +287,7 @@ public sealed partial class AppActions
         if (restore)
         {
             await OpenPathsAsync(drafts.Select(d => d.OriginalPath).ToList());
+            var restored = new List<string>();
             using (ViewModel.History.Begin("Restore Unsaved Changes"))
             using (ViewModel.DeferRefresh())
             {
@@ -280,15 +295,24 @@ public sealed partial class AppActions
                 {
                     var file = ViewModel.OpenFiles.FirstOrDefault(
                         f => PathComparison.Same(f.Path, draft.OriginalPath));
-                    file?.ReplaceCurrentValues(draft.Values);
+                    if (file is null)
+                        continue;
+                    file.ReplaceCurrentValues(draft.Values);
+                    restored.Add(draft.OriginalPath);
                 }
             }
             ViewModel.RefreshEditor();
-            ViewModel.StatusText = $"Restored unsaved changes for {drafts.Count} file(s)";
+            ViewModel.StatusText = $"Restored unsaved changes for {restored.Count} file(s)"
+                + (restored.Count == drafts.Count ? "" : $" - {drafts.Count - restored.Count} couldn't be opened, and will be offered again next time");
+
+            //this session's own drafts first, so there is never a moment without one
+            FlushAutosave();
+            drafts = drafts.Where(d => restored.Contains(d.OriginalPath)).ToList();
+            await Task.Run(() => drafts.ForEach(d => _autosave.ClearLeftover(d.OriginalPath)));
+            return;
         }
 
-        foreach (var draft in drafts)
-            _autosave.Clear(draft.OriginalPath);
+        await Task.Run(() => drafts.ForEach(d => _autosave.ClearLeftover(d.OriginalPath)));
     }
 
     //---------------------------------------------------------------- covers

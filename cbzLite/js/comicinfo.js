@@ -190,6 +190,12 @@
         rootEl.appendChild(element);
     }
 
+    //characters xml 1.0 can't hold at all, escaped or not (stray control characters, half a surrogate
+    //pair): written out, they'd make the whole file unreadable
+    function withoutInvalidChars(value) {
+        return (value || "").replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, "");
+    }
+
     //values is an ordered list of [tag, value]; an empty value removes its element
     function build(originalBytes, values) {
         let doc = originalBytes && originalBytes.length > 0 ? load(originalBytes) : null;
@@ -198,7 +204,8 @@
         const rootEl = doc.documentElement;
         const ns = rootEl.namespaceURI;
 
-        for (const [tag, value] of values) {
+        for (const [tag, rawValue] of values) {
+            const value = withoutInvalidChars(rawValue);
             if (tag === FRONT_COVER_TAG) {
                 setFrontCover(doc, rootEl, value);
                 continue;
@@ -280,5 +287,5 @@
         return new TextDecoder("utf-8").decode(build(originalBytes, values));
     }
 
-    root.LiteComicInfo = { parse, build, isUnreadable, toDisplayString, FRONT_COVER_TAG, isPseudoTag };
+    root.LiteComicInfo = { parse, build, isUnreadable, toDisplayString, withoutInvalidChars, FRONT_COVER_TAG, isPseudoTag };
 })(typeof window !== "undefined" ? window : globalThis);

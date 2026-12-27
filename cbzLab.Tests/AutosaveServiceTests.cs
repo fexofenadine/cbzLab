@@ -3,23 +3,39 @@ using cbzLab.Services;
 namespace cbzLab.Tests;
 
 //runs against a throwaway config directory (TestConfig), so it never touches a real user's
-//%appdata%\cbzLab - which also makes ClearAll() safe to test here
+//%appdata%\cbzLab - which also makes ClearSession() safe to test here
 public class AutosaveServiceTests : IDisposable
 {
     private readonly TestConfig _cfg = new();
     private readonly AutosaveService _autosave;
     private readonly string _fakePath = Path.Combine(Path.GetTempPath(), "cbzLabTests_autosave_probe_" + Guid.NewGuid() + ".cbz");
 
-    public AutosaveServiceTests() => _autosave = new AutosaveService(_cfg.Settings, _cfg.Log);
+    public AutosaveServiceTests() => _autosave = NewSession();
 
-    public void Dispose() => _cfg.Dispose();
+    private AutosaveService NewSession() => new(_cfg.Settings, _cfg.Log);
+
+    public void Dispose()
+    {
+        _autosave.Dispose();
+        _cfg.Dispose();
+    }
+
+    private static Dictionary<string, string> Series(string value) => new() { ["Series"] = value };
+
+    //what the next start sees after this session dies: its lock goes, its drafts stay
+    private List<AutosaveDraft> AfterCrash()
+    {
+        _autosave.Dispose();
+        using var next = NewSession();
+        return next.LoadLeftovers();
+    }
 
     [Fact]
-    public void Save_MakesTheDraftFindableViaLoadAll()
+    public void ADraftIsOfferedAfterACrash()
     {
         _autosave.Save(_fakePath, new Dictionary<string, string> { ["Series"] = "Saga" });
 
-        var found = _autosave.LoadAll().SingleOrDefault(d => d.OriginalPath == _fakePath);
+        var found = AfterCrash().SingleOrDefault(d => d.OriginalPath == _fakePath);
 
         Assert.NotNull(found);
         Assert.Equal("Saga", found!.Values["Series"]);
@@ -31,7 +47,7 @@ public class AutosaveServiceTests : IDisposable
         _autosave.Save(_fakePath, new Dictionary<string, string> { ["Series"] = "First" });
         _autosave.Save(_fakePath, new Dictionary<string, string> { ["Series"] = "Second" });
 
-        var found = _autosave.LoadAll().Single(d => d.OriginalPath == _fakePath);
+        var found = AfterCrash().Single(d => d.OriginalPath == _fakePath);
 
         Assert.Equal("Second", found.Values["Series"]);
     }
@@ -42,7 +58,7 @@ public class AutosaveServiceTests : IDisposable
         _autosave.Save(_fakePath, new Dictionary<string, string> { ["Series"] = "Saga" });
         _autosave.Clear(_fakePath);
 
-        Assert.DoesNotContain(_autosave.LoadAll(), d => d.OriginalPath == _fakePath);
+        Assert.DoesNotContain(AfterCrash(), d => d.OriginalPath == _fakePath);
     }
 
     [Fact]
@@ -53,12 +69,51 @@ public class AutosaveServiceTests : IDisposable
     }
 
     [Fact]
-    public void ClearAll_RemovesEveryDraft()
+    public void ACleanExitLeavesNoDrafts()
     {
         _autosave.Save(_fakePath, new Dictionary<string, string> { ["Series"] = "A" });
         _autosave.Save(_fakePath + "2", new Dictionary<string, string> { ["Series"] = "B" });
-        _autosave.ClearAll();
+        _autosave.ClearSession();
 
-        Assert.Empty(_autosave.LoadAll());
+        Assert.Empty(AfterCrash());
+    }
+
+    [Fact]
+    public void ARunningSessionsDraftsAreNeitherOfferedNorClearedByAnother()
+    {
+        _autosave.Save(_fakePath, Series("mine"));
+        using (var other = NewSession())
+        {
+            Assert.Empty(other.LoadLeftovers());
+            other.Clear(_fakePath);
+            other.ClearSession();
+        }
+
+        Assert.Equal("mine", AfterCrash().Single().Values["Series"]);
+    }
+
+    [Fact]
+    public void ACleanExitKeepsDraftsThatCouldNotBeOfferedYet()
+    {
+        _autosave.Save(_fakePath, Series("offline"));
+        _autosave.Dispose();
+        using (var next = NewSession())
+            next.ClearSession();
+
+        using var later = NewSession();
+        Assert.Single(later.LoadLeftovers());
+        later.ClearLeftover(_fakePath);
+        Assert.Empty(later.LoadLeftovers());
+    }
+
+    [Fact]
+    public void DraftsFromBeforeSessionsHadFoldersAreStillOffered()
+    {
+        _autosave.Save(_fakePath, Series("old"));
+        var root = Path.Combine(_cfg.Settings.ConfigDir, "autosave");
+        var draft = Directory.GetFiles(root, "*.json", SearchOption.AllDirectories).Single();
+        File.Move(draft, Path.Combine(root, Path.GetFileName(draft)));
+
+        Assert.Equal("old", _autosave.LoadLeftovers().Single().Values["Series"]);
     }
 }
