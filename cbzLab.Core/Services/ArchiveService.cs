@@ -138,6 +138,28 @@ public class ArchiveService
     }
 
     /// <summary>
+    /// The same text for two books with the same pages, whatever the pages are called. Taken from the
+    /// checksums in a zip's directory, so no page is read; null for a rar or a book that can't be opened.
+    /// </summary>
+    public string? PageSignature(string path)
+    {
+        try
+        {
+            using var stream = ArchiveStorage.Current.OpenRead(path);
+            if (SniffFormat(stream) != ArchiveFormat.Cbz)
+                return null;
+            using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
+            var pages = zip.Entries.Where(e => IsPage(e.FullName)).Select(e => $"{e.Crc32:x8}{e.Length:x}").Order(StringComparer.Ordinal);
+            return string.Join(',', pages);
+        }
+        catch (Exception ex)
+        {
+            _log.Warning($"Could not compare the pages of '{path}': {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Hands each page's bytes to <paramref name="onPage"/> as (entry key, bytes), in one pass over the
     /// archive: page order for a zip, storage order for a rar (whose reader only goes forwards).
     /// Stops early when cancelled.

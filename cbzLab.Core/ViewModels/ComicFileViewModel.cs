@@ -34,6 +34,8 @@ public class ComicFileViewModel : ViewModelBase
         _ => $"{Disk.Length / (1024.0 * 1024):0.#} MB",
     };
 
+    public long FileSize => Disk.Length ?? 0;
+
     public string ModifiedDisplay => Disk.Modified?.ToString("g") ?? "";
 
     private (long? Length, DateTime? Modified)? _disk;

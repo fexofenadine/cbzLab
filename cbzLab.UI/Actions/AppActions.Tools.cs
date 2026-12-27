@@ -553,6 +553,105 @@ public sealed partial class AppActions
     }
 
     //the source's values for the chosen fields go to every target
+    /// <summary>Looks through every open book for copies of the same one, and selects those chosen.</summary>
+    public async Task FindDuplicatesAsync()
+    {
+        var files = ViewModel.OpenFiles.ToList();
+        var progress = new ProgressDialog("Looking for duplicates", files.Count);
+        var search = Task.Run(() => DuplicateFinder.Find(files, Archive.PageSignature,
+            (current, total, name) => Dispatcher.UIThread.Post(() => progress.Report(current, total, name)), progress.Token));
+        if (await Task.WhenAny(search, Task.Delay(400)) != search)
+            progress.ShowNonBlocking(Owner);
+
+        List<DuplicateGroup> groups;
+        try
+        {
+            groups = await search;
+        }
+        catch (OperationCanceledException)
+        {
+            ViewModel.StatusText = "Search for duplicates cancelled";
+            return;
+        }
+        finally
+        {
+            progress.Complete();
+        }
+
+        if (groups.Count == 0)
+        {
+            await MessageDialog.ShowAsync(Owner, "Duplicates",
+                $"No duplicates among the {files.Count} open book{(files.Count == 1 ? "" : "s")}. Open a folder first to look through all of it.");
+            return;
+        }
+        if (await DuplicatesDialog.ShowAsync(Owner, groups) is not { Count: > 0 } chosen)
+            return;
+
+        //a book hidden by a filter can't be selected
+        ViewModel.FileFilterText = "";
+        ViewModel.ListFilter = ListFilter.Everything;
+        EditRequested?.Invoke(chosen);
+        ViewModel.StatusText = $"{chosen.Count} duplicate{(chosen.Count == 1 ? "" : "s")} selected";
+    }
+
+    public async Task SaveTemplateAsync()
+    {
+        if (ViewModel.CurrentFile is not { } file || ViewModel.IsBatchMode)
+        {
+            ViewModel.StatusText = "Select the one book whose values the template should keep";
+            return;
+        }
+        if (Schema.Fields.All(f => file.GetValue(f.Tag).Length == 0))
+        {
+            ViewModel.StatusText = $"{file.FileName} has no values to keep in a template";
+            return;
+        }
+        if (await CopyFieldsDialog.ShowForTemplateAsync(Owner, file, Schema) is not var (name, tags))
+            return;
+        if (_templates.Names.Contains(name, StringComparer.OrdinalIgnoreCase)
+            && !await ConfirmDialog.ShowAsync(Owner, "Replace template", $"Replace the template '{name}'?", "Replace"))
+            return;
+        ViewModel.StatusText = _templates.Save(name, tags.ToDictionary(t => t, file.GetValue))
+            ? $"Template '{name}' saved"
+            : "The template couldn't be saved - the log has the details";
+    }
+
+    public async Task ApplyTemplateAsync()
+    {
+        var files = ViewModel.SelectedFiles.ToList();
+        if (files.Count == 0)
+        {
+            ViewModel.StatusText = "Select the books to use a template on first";
+            return;
+        }
+        if (_templates.Names.Count == 0)
+        {
+            await MessageDialog.ShowAsync(Owner, "Apply Template",
+                "There are no templates yet. Fill in a book, then use Save as Template to keep the values you want to reuse.");
+            return;
+        }
+        if (await ApplyTemplateDialog.ShowAsync(Owner, _templates, Schema) is not var (name, onlyEmpty))
+            return;
+
+        var values = _templates.Get(name);
+        var changed = 0;
+        ViewModel.RegisterExtrasFrom(values.Keys);
+        using (ViewModel.History.Begin("Apply Template"))
+        using (ViewModel.DeferRefresh())
+        {
+            foreach (var file in files)
+            {
+                var wanted = values.Where(v => file.GetValue(v.Key) != v.Value && !(onlyEmpty && file.GetValue(v.Key).Length > 0)).ToList();
+                foreach (var (tag, value) in wanted)
+                    file.SetValue(tag, value);
+                if (wanted.Count > 0)
+                    changed++;
+            }
+        }
+        ViewModel.RefreshEditor();
+        ViewModel.StatusText = $"'{name}' changed {changed} of {files.Count} book{(files.Count == 1 ? "" : "s")}";
+    }
+
     public async Task CopyFieldsAsync(ComicFileViewModel source, IReadOnlyList<ComicFileViewModel> targets)
     {
         if (targets.Count == 0)

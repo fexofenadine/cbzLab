@@ -633,6 +633,12 @@ public partial class MainView : UserControl
 
     private async void OnNumberInSequence(object? sender, RoutedEventArgs e) => await _actions.NumberInSequenceAsync();
 
+    private async void OnFindDuplicates(object? sender, RoutedEventArgs e) => await _actions.FindDuplicatesAsync();
+
+    private async void OnSaveTemplate(object? sender, RoutedEventArgs e) => await _actions.SaveTemplateAsync();
+
+    private async void OnApplyTemplate(object? sender, RoutedEventArgs e) => await _actions.ApplyTemplateAsync();
+
     private async void OnConvertToCbz(object? sender, RoutedEventArgs e) => await _actions.ConvertToCbzAsync();
 
     private async void OnCheckHealth(object? sender, RoutedEventArgs e) => await _actions.CheckHealthAsync();

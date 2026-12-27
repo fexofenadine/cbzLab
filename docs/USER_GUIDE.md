@@ -206,6 +206,13 @@ the RAR format can only be created by WinRAR's own `rar.exe`:
   `__MACOSX` folders and `._` files are never counted as pages.
 - **Number in Sequence** - sets Issue # on the selected books to consecutive numbers,
   in file name order (2 before 10), from whichever number you choose.
+- **Find Duplicates** - looks through every open book for copies: the same pages, even
+  with other file names or metadata (CBZ only), or the same series, volume and issue
+  number. All but the fullest copy start ticked, and the ticked ones are then selected
+  in the list. No file is deleted.
+- **Save as Template** / **Apply Template** - keeps some of a book's values, such as
+  publisher, imprint and creators, under a name, and puts them on the selected books
+  later. By default only empty fields are filled.
 - **Convert CBR to CBZ** - makes a CBZ beside each selected CBR. Every page is compared
   with the original before the new file is kept; an existing file is never replaced,
   and the CBR stays where it is. The list then shows the CBZ, with any unsaved edits

@@ -367,6 +367,7 @@ public partial class LibraryPage : UserControl
         if (!OperatingSystem.IsAndroid())
             menu.Items.Add(MobileMenu.Item("Rename files from metadata", Actions.RenameFilesAsync, any));
         menu.Items.Add(MobileMenu.Item("Validate all", Actions.ValidateAllAsync, any));
+        menu.Items.Add(MobileMenu.Item("Find duplicates", Actions.FindDuplicatesAsync, any));
         menu.Items.Add(new Separator());
         menu.Items.Add(MobileMenu.Check("Open folders with subfolders", Actions.Settings.Settings.OpenSubfolders, Actions.ToggleOpenSubfolders));
         menu.Items.Add(MobileMenu.Item("Settings", Actions.SettingsAsync));

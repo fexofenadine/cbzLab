@@ -15,6 +15,10 @@ public partial class CopyFieldsDialog : DialogBase
 {
     private static readonly HashSet<string> PerFileDefaultOff = new() { "Number", "PageCount" };
 
+    //what belongs to one issue rather than a whole run of them
+    private static readonly HashSet<string> TemplateDefaultOff = new()
+        { "Number", "PageCount", "Title", "Summary", "Year", "Month", "Day", "Web", "AlternateNumber", "Notes" };
+
     private readonly List<(string Tag, CheckBox Box)> _checks = new();
     private List<string>? _result;
 
@@ -23,11 +27,8 @@ public partial class CopyFieldsDialog : DialogBase
         InitializeComponent();
     }
 
-    private void Populate(ComicFileViewModel source, int targetCount, SchemaService schema)
+    private void Populate(ComicFileViewModel source, SchemaService schema, HashSet<string> defaultOff)
     {
-        IntroText.Text = $"Copy from '{source.FileName}' to the other "
-            + $"{targetCount} selected file{(targetCount == 1 ? "" : "s")}:";
-
         foreach (var field in schema.Fields)
         {
             var value = source.GetValue(field.Tag);
@@ -37,7 +38,7 @@ public partial class CopyFieldsDialog : DialogBase
             var box = new CheckBox
             {
                 Content = $"{field.Label}: {Truncate(value, 40)}",
-                IsChecked = !PerFileDefaultOff.Contains(field.Tag),
+                IsChecked = !defaultOff.Contains(field.Tag),
             };
             _checks.Add((field.Tag, box));
             ChecksPanel.Children.Add(box);
@@ -45,6 +46,8 @@ public partial class CopyFieldsDialog : DialogBase
     }
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max] + "…";
+
+    private void OnNameChanged(object? sender, TextChangedEventArgs e) => CopyButton.IsEnabled = !string.IsNullOrWhiteSpace(NameBox.Text);
 
     private void OnCopy(object? sender, RoutedEventArgs e)
     {
@@ -69,8 +72,25 @@ public partial class CopyFieldsDialog : DialogBase
         }
 
         var dlg = new CopyFieldsDialog();
-        dlg.Populate(source, targetCount, schema);
+        dlg.IntroText.Text = $"Copy from '{source.FileName}' to the other "
+            + $"{targetCount} selected file{(targetCount == 1 ? "" : "s")}:";
+        dlg.Populate(source, schema, PerFileDefaultOff);
         await DialogHost.ShowAsync(owner, dlg);
         return dlg._result;
+    }
+
+    /// <summary>The same choice of fields, plus a name to keep their values under; null if cancelled.</summary>
+    public static async Task<(string Name, List<string> Tags)?> ShowForTemplateAsync(
+        Visual owner, ComicFileViewModel source, SchemaService schema)
+    {
+        var dlg = new CopyFieldsDialog { Title = "Save as Template" };
+        dlg.IntroText.Text = $"Keep these values from '{source.FileName}' to use on other books:";
+        dlg.NoteText.Text = "Fields that usually differ from issue to issue start unchecked.";
+        dlg.NameBox.IsVisible = true;
+        dlg.CopyButton.Content = "Save";
+        dlg.CopyButton.IsEnabled = false;
+        dlg.Populate(source, schema, TemplateDefaultOff);
+        await DialogHost.ShowAsync(owner, dlg);
+        return dlg._result is { Count: > 0 } tags ? (dlg.NameBox.Text!.Trim(), tags) : null;
     }
 }

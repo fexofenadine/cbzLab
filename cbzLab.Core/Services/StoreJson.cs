@@ -17,6 +17,7 @@ namespace cbzLab.Services;
 [JsonSerializable(typeof(List<FieldDefinition>))]
 [JsonSerializable(typeof(Dictionary<string, string>))]
 [JsonSerializable(typeof(Dictionary<string, List<string>>))]
+[JsonSerializable(typeof(Dictionary<string, Dictionary<string, string>>))]
 [JsonSerializable(typeof(AutosaveDraft))]
 [JsonSerializable(typeof(ComicVineCacheService.CacheData))]
 internal partial class StoreJson : JsonSerializerContext

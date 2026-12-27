@@ -97,10 +97,16 @@
                     <Separator />
                     <MenuItem Header="Copy ComicInfo.xml" Click="OnCopyXml" />
                     <MenuItem Header="Paste ComicInfo.xml" Click="OnPasteXml" />
+                    <MenuItem Header="Apply Template…" Click="OnApplyTemplate"
+                              ToolTip.Tip="Put a saved set of values on the selected books" />
+                    <MenuItem Header="Save as Template…" Click="OnSaveTemplate"
+                              ToolTip.Tip="Keep some of this book's values to use on others" />
                     <Separator />
                     <MenuItem Header="Find &amp; Replace…" Click="OnFindReplace" />
                     <MenuItem Header="Rename Files from Metadata…" Click="OnRenameFiles" />
                     <MenuItem Header="Validate All Open Files…" Click="OnValidateAll" />
+                    <MenuItem Header="Find Duplicates…" Click="OnFindDuplicates"
+                              ToolTip.Tip="Find open books with the same pages, or the same series and issue number" />
                     <Separator />
                     <MenuItem Header="Combine Archives…" Click="OnCombineArchives" />
                     <MenuItem Header="Trim Branding Footers…" Click="OnTrimFooters" />

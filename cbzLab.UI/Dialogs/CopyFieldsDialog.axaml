@@ -5,17 +5,20 @@
                 Title="Copy Fields to Selection"
                 DialogWidth="480" DialogHeight="480">
 
-    <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="20,12,20,20">
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="20,12,20,20">
         <TextBlock x:Name="IntroText" Grid.Row="0" TextWrapping="Wrap" Margin="0,0,0,10" />
 
-        <ScrollViewer Grid.Row="1">
+        <TextBox x:Name="NameBox" Grid.Row="1" PlaceholderText="Template name" IsVisible="False" Margin="0,0,0,10"
+                 TextChanged="OnNameChanged" />
+
+        <ScrollViewer Grid.Row="2">
             <StackPanel x:Name="ChecksPanel" Spacing="4" />
         </ScrollViewer>
 
-        <TextBlock Grid.Row="2" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,10,0,0"
+        <TextBlock x:Name="NoteText" Grid.Row="3" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,10,0,0"
                    Text="This overwrites the target files' current values for every field checked above. Number and Page Count start unchecked since they're usually issue-specific." />
 
-        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,14,0,0">
+        <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,14,0,0">
             <Button x:Name="CancelButton" Content="Cancel" Click="OnCancel" />
             <Button x:Name="CopyButton" Content="Copy" Click="OnCopy" IsDefault="True" />
         </StackPanel>

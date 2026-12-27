@@ -155,6 +155,8 @@ public partial class EditorPage : UserControl
         menu.Items.Add(MobileMenu.Item("Extract publisher and year from summary", Actions.ExtractSummaryHeaderAsync, any));
         menu.Items.Add(MobileMenu.Item("Copy ComicInfo.xml", Actions.CopyXmlAsync, single));
         menu.Items.Add(MobileMenu.Item("Paste ComicInfo.xml", Actions.PasteXmlAsync, single));
+        menu.Items.Add(MobileMenu.Item("Apply template", Actions.ApplyTemplateAsync, any));
+        menu.Items.Add(MobileMenu.Item("Save as template", Actions.SaveTemplateAsync, single));
         menu.Items.Add(new Separator());
         menu.Items.Add(MobileMenu.Item("Trim branding footers", Actions.TrimFootersAsync, single));
         menu.Items.Add(MobileMenu.Item("Check for damage", Actions.CheckHealthAsync, any));

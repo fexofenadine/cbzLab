@@ -1,0 +1,23 @@
+<dlg:DialogBase xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:dlg="using:cbzLab.Dialogs"
+                x:Class="cbzLab.Dialogs.ApplyTemplateDialog"
+                Title="Apply Template"
+                DialogWidth="480" DialogHeight="460">
+
+    <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="20,12,20,20">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+            <ComboBox x:Name="TemplateCombo" HorizontalAlignment="Stretch" SelectionChanged="OnTemplateChanged" />
+            <Button Grid.Column="1" Content="Delete…" Margin="8,0,0,0" Click="OnDelete" />
+        </Grid>
+        <ScrollViewer Grid.Row="1" Margin="0,12">
+            <SelectableTextBlock x:Name="PreviewText" TextWrapping="Wrap" />
+        </ScrollViewer>
+        <CheckBox x:Name="OnlyEmptyCheck" Grid.Row="2" IsChecked="True" Content="Only fill fields that are empty" />
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Cancel" Click="OnCancel" />
+            <Button x:Name="ApplyButton" Content="Apply" Click="OnApply" IsDefault="True" />
+        </StackPanel>
+    </Grid>
+
+</dlg:DialogBase>

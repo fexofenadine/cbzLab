@@ -48,6 +48,10 @@
   before keeping it, and leaves the CBR alone.
 - **Tools > Check for Damage** reads every page of the selected books and names any that are damaged, cut
   short, empty or not an image.
+- **Tools > Find Duplicates** finds open books with the same pages, even under other names, or the same series
+  and issue number, and selects the ones you tick. It never deletes a file.
+- **Templates.** Save some of a book's values under a name, then apply them to any selection, by default
+  only where a field is empty.
 - **View Raw XML keeps every edit**, including page entries, attributes and comments, which used to be
   dropped without a word. Text whose outermost element isn't ComicInfo is refused, there and in Paste.
 - **Settings backups leave out your ComicVine API key**, and a damaged backup no longer half-replaces your
