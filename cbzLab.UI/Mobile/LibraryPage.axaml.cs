@@ -305,7 +305,7 @@ public partial class LibraryPage : UserControl
             new("Open books", "open", Icons.FileDocumentOutline, "Pick comic archives"),
         };
         if (Actions.FolderPicker is not null || !OperatingSystem.IsAndroid())
-            items.Add(new("Open a folder", "folder", Icons.FolderOpen, "Every book in a folder and its subfolders"));
+            items.Add(new("Open a folder", "folder", Icons.FolderOpen, Actions.Settings.Settings.OpenSubfolders ? "Every book in a folder and its subfolders" : "Every book in a folder"));
         if (Actions.ExternalOpenPicker is not null)
             items.Add(new("Open with another app", "external", Icons.OpenInNew, "A file manager, including network and cloud locations"));
         if (Actions.FolderPicker is not null)
@@ -365,6 +365,7 @@ public partial class LibraryPage : UserControl
             menu.Items.Add(MobileMenu.Item("Rename files from metadata", Actions.RenameFilesAsync, any));
         menu.Items.Add(MobileMenu.Item("Validate all", Actions.ValidateAllAsync, any));
         menu.Items.Add(new Separator());
+        menu.Items.Add(MobileMenu.Check("Open folders with subfolders", Actions.Settings.Settings.OpenSubfolders, Actions.ToggleOpenSubfolders));
         menu.Items.Add(MobileMenu.Item("Settings", Actions.SettingsAsync));
         menu.Items.Add(MobileMenu.Item("What's new", Actions.WhatsNewAsync));
         menu.Items.Add(MobileMenu.Item("About cbzLab", Actions.AboutAsync));

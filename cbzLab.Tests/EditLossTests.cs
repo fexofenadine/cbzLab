@@ -73,6 +73,40 @@ public class EditLossTests : IDisposable
         Assert.True(await save);
     }
 
+    //page entries, attributes and comments aren't fields, so hand edits to them used to be dropped
+    [Fact]
+    public void HandEditsOutsideTheFieldsAreKept()
+    {
+        var raw = Encoding.UTF8.GetBytes("<ComicInfo><Title>a</Title><Pages><Page Image=\"0\" /></Pages></ComicInfo>");
+        var book = new ComicFileViewModel("x.cbz", ArchiveFormat.Cbz, raw, ComicInfoXml.Parse(raw), 1);
+        const string edited = "<ComicInfo><!--mine--><Title>b</Title><Pages><Page Image=\"0\" Bookmark=\"here\" /></Pages></ComicInfo>";
+
+        book.ReplaceCurrentValues(ComicInfoXml.FromEdited(raw, edited, out _)!);
+        book.SetValue("Series", "S");
+        var written = book.BuildWriteValues();
+        var xml = ComicInfoXml.Build(book.RawXml, written);
+        book.MarkSaved(xml, written: written);
+
+        var text = Encoding.UTF8.GetString(xml);
+        Assert.Contains("<!--mine-->", text);
+        Assert.Contains("Bookmark=\"here\"", text);
+        Assert.Contains("<Title>b</Title>", text);
+        Assert.Contains("<Series>S</Series>", text);
+        Assert.False(book.IsDirty);
+        Assert.Equal("", book.GetValue(ComicInfoXml.EditedXmlTag));
+    }
+
+    [Fact]
+    public void HandEditsToFieldsAloneAreOrdinaryEdits()
+    {
+        var raw = Encoding.UTF8.GetBytes("<ComicInfo><Title>a</Title><Year>1990</Year></ComicInfo>");
+        var values = ComicInfoXml.FromEdited(raw, "<ComicInfo>\n  <Title>b</Title>\n</ComicInfo>", out _);
+
+        Assert.Equal(new Dictionary<string, string> { ["Title"] = "b" }, values);
+        Assert.Null(ComicInfoXml.FromEdited(raw, "<html><Title>b</Title></html>", out var problem));
+        Assert.Contains("ComicInfo", problem);
+    }
+
     [Fact]
     public void AMissingFileIsNotWaitedFor()
     {

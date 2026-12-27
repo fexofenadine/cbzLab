@@ -19,7 +19,7 @@ public class App : Application
 
             //queued rather than opened immediately so dialogs have a valid owner window
             var cliPaths = (desktop.Args ?? Array.Empty<string>())
-                .Where(File.Exists)
+                .Where(p => File.Exists(p) || Directory.Exists(p))
                 .ToList();
             if (cliPaths.Count > 0)
                 window.QueueStartupPaths(cliPaths);

@@ -77,9 +77,31 @@ public static class ArchiveStorage
     //the id for something a file picker returned: a path for a file, the document uri otherwise
     public static string IdOf(Uri uri)
     {
-        var id = uri.IsFile ? uri.LocalPath : uri.AbsoluteUri;
+        var id = LocalPathOf(uri) ?? uri.AbsoluteUri;
         Current.Keep(id);
         return id;
+    }
+
+    /// <summary>
+    /// The path a uri can be read at, or null if there isn't one. The linux file pickers hand back a share
+    /// opened in the file manager as smb://server/share/..., which nothing here can open, but the desktop
+    /// also mounts it as an ordinary folder.
+    /// </summary>
+    public static string? LocalPathOf(Uri uri) => uri.IsFile ? uri.LocalPath
+        : uri.Scheme == "smb" && Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR") is { Length: > 0 } runtime
+            ? MountedShare(uri, Path.Combine(runtime, "gvfs"))
+        : null;
+
+    //mounts are named "smb-share:server=nas,share=comics", with more after a comma for some
+    internal static string? MountedShare(Uri uri, string mounts)
+    {
+        var parts = Uri.UnescapeDataString(uri.AbsolutePath).Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0 || !Directory.Exists(mounts))
+            return null;
+        var wanted = $"smb-share:server={uri.Host},share={parts[0]}";
+        var mount = Directory.GetDirectories(mounts).FirstOrDefault(d =>
+            (Path.GetFileName(d) + ",").StartsWith(wanted + ",", StringComparison.OrdinalIgnoreCase));
+        return mount is null ? null : Path.Combine(parts.Skip(1).Prepend(mount).ToArray());
     }
 
     //false on android, where there is no tool to run; the ui hides cbr as a save choice

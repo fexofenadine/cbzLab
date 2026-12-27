@@ -327,6 +327,9 @@ public class ComicFileViewModel : ViewModelBase
         RawXml = newRawXml;
         SavedValues = (written ?? CurrentValues).Where(kv => kv.Value.Length > 0)
             .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+        //hand-edited xml is now simply the book's xml
+        if (SavedValues.Remove(ComicInfoXml.EditedXmlTag, out var editedXml) && GetValue(ComicInfoXml.EditedXmlTag) == editedXml)
+            CurrentValues.Remove(ComicInfoXml.EditedXmlTag);
         if (newPath is not null && newPath != Path)
         {
             Path = newPath;

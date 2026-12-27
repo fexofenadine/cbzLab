@@ -158,7 +158,7 @@ public sealed partial class AppActions
                 + "\n\nThe edits themselves weren't lost: if they're in the autosave, you'll be offered them next.");
 
         if (startupPaths.Count > 0)
-            await OpenPathsAsync(startupPaths.ToList());
+            await OpenPathsAndFoldersAsync(startupPaths);
         await OfferAutosaveRecoveryAsync();
     }
 

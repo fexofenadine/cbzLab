@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text.Json;
 using cbzLab.Models;
 
 namespace cbzLab.Services;
@@ -20,7 +21,8 @@ public class SettingsService
     //user themes directory inside the config directory
     public string ThemesDir { get; }
 
-    public string SettingsPath => Path.Combine(ConfigDir, "cbzLab_settings.json");
+    private const string SettingsFileName = "cbzLab_settings.json";
+    public string SettingsPath => Path.Combine(ConfigDir, SettingsFileName);
     public string SchemaPath => Path.Combine(ConfigDir, "schema.json");
     public string SchemaExtraPath => Path.Combine(ConfigDir, "schema_extra.json");
     public string ThemesJsonPath => Path.Combine(ConfigDir, "themes.json");
@@ -193,20 +195,23 @@ public class SettingsService
 
     //zips everything under ConfigDir except the folders above - covers preferences,
     //schema_extra.json, recent_values.json, comicvine_cache.json and the user's own themes/
-    public void ExportBackup(string zipPath)
+    //the ComicVine key is left out: a backup is a file people hand to each other
+    public void ExportBackup(Stream output)
     {
-        if (File.Exists(zipPath))
-            File.Delete(zipPath);
-        using var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create);
-        AddDirectoryToZip(zip, ConfigDir, "", Path.GetFullPath(zipPath));
+        using var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
+        AddDirectoryToZip(zip, ConfigDir, "");
+        using var entry = zip.CreateEntry(SettingsFileName).Open();
+        var shared = JsonSerializer.Deserialize(JsonSerializer.Serialize(Settings, StoreJson.Default.AppSettings), StoreJson.Default.AppSettings)!;
+        shared.ComicVineApiKey = "";
+        JsonSerializer.Serialize(entry, shared, StoreJson.Default.AppSettings);
     }
 
-    private static void AddDirectoryToZip(ZipArchive zip, string dir, string entryPrefix, string skipFile)
+    private static void AddDirectoryToZip(ZipArchive zip, string dir, string entryPrefix)
     {
         foreach (var file in Directory.GetFiles(dir))
         {
-            //a backup saved into the config folder itself can't contain itself
-            if (PathComparison.Same(Path.GetFullPath(file), skipFile))
+            //settings are added separately, and an earlier backup saved in here isn't a setting
+            if (entryPrefix.Length == 0 && (Path.GetFileName(file) == SettingsFileName || file.EndsWith(".cbzlab", StringComparison.OrdinalIgnoreCase)))
                 continue;
             zip.CreateEntryFromFile(file, entryPrefix + Path.GetFileName(file));
         }
@@ -216,22 +221,60 @@ public class SettingsService
             var name = Path.GetFileName(sub);
             if (entryPrefix.Length == 0 && NotBackedUp.Contains(name, StringComparer.OrdinalIgnoreCase))
                 continue;
-            AddDirectoryToZip(zip, sub, entryPrefix + name + "/", skipFile);
+            AddDirectoryToZip(zip, sub, entryPrefix + name + "/");
         }
     }
 
     /// <summary>
     /// Overwrites matching files under ConfigDir from the zip, then reloads Settings so the in-memory
-    /// copy reflects the imported cbzLab_settings.json immediately. A backup is a file someone can
+    /// copy reflects the imported cbzLab_settings.json immediately. Everything is unpacked to one side
+    /// first, so a damaged backup, or a file that isn't one, changes nothing. A backup is a file someone can
     /// be handed, so every entry must resolve inside ConfigDir: anything climbing out with "..", or
     /// rooted elsewhere, is refused rather than written (zip-slip). Returns how many entries were
     /// skipped for that reason.
     /// </summary>
-    public int ImportBackup(string zipPath)
+    public int ImportBackup(Stream input)
     {
         var root = Path.GetFullPath(ConfigDir + Path.DirectorySeparatorChar);
         var skipped = 0;
-        using var zip = ZipFile.OpenRead(zipPath);
+        var staging = Path.Combine(ConfigDir, "import-" + Guid.NewGuid().ToString("N"));
+        var staged = new List<(string From, string To)>();
+        try
+        {
+            using var zip = new ZipArchive(input, ZipArchiveMode.Read, leaveOpen: true);
+            if (!zip.Entries.Any(e => e.FullName.EndsWith(".json", StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException("that isn't a cbzLab backup");
+            skipped = Stage(zip, root, staging, staged);
+
+            var settings = staged.Find(s => PathComparison.Same(s.To, SettingsPath)).From;
+            if (settings is not null && JsonSerializer.Deserialize(File.ReadAllText(settings), StoreJson.Default.AppSettings) is null)
+                throw new InvalidDataException("its settings are empty");
+
+            foreach (var (from, to) in staged)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+                File.Move(from, to, overwrite: true);
+            }
+        }
+        finally
+        {
+            ArchiveEntries.TryDeleteDir(staging, _log);
+        }
+
+        var apiKey = Settings.ComicVineApiKey;
+        Load();
+        if (Settings.ComicVineApiKey.Length == 0 && apiKey.Length > 0)
+        {
+            Settings.ComicVineApiKey = apiKey;
+            Save();
+        }
+        return skipped;
+    }
+
+    private int Stage(ZipArchive zip, string root, string staging, List<(string From, string To)> staged)
+    {
+        var skipped = 0;
+        Directory.CreateDirectory(staging);
         foreach (var entry in zip.Entries)
         {
             if (string.IsNullOrEmpty(entry.Name))
@@ -258,10 +301,10 @@ public class SettingsService
                 continue;
             }
 
-            Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
-            entry.ExtractToFile(destPath, overwrite: true);
+            var from = Path.Combine(staging, staged.Count.ToString());
+            entry.ExtractToFile(from);
+            staged.Add((from, destPath));
         }
-        Load();
         return skipped;
     }
 

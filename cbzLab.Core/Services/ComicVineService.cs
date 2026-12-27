@@ -41,8 +41,7 @@ public class ComicVineService
         _cache = cache;
         _log = log;
         _http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-        var version = typeof(ComicVineService).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd($"cbzLab/{version}");
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd($"cbzLab/{AppVersion.Display.Replace(" ", "")}");
     }
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(_settings.Settings.ComicVineApiKey);

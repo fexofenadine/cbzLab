@@ -180,7 +180,8 @@ public static class AndroidHost
                 //read-only grant, or a provider that doesn't persist: still good for this session
                 try { resolver.TakePersistableUriPermission(tree, ActivityFlags.GrantReadUriPermission); } catch { }
             }
-            source.TrySetResult(await Task.Run(() => ArchivesUnder(resolver, tree)));
+            var subfolders = View?.Settings.Settings.OpenSubfolders ?? true;
+            source.TrySetResult(await Task.Run(() => ArchivesUnder(resolver, tree, subfolders)));
         }
         catch (System.Exception ex)
         {
@@ -188,22 +189,23 @@ public static class AndroidHost
         }
     }
 
-    //walks the tree's folders, collecting every cbz/cbr as a document uri, in name order
-    private static List<string> ArchivesUnder(ContentResolver resolver, global::Android.Net.Uri tree)
+    //walks the tree's folders, collecting every cbz/cbr as a document uri, in path order. a folder that
+    //can't be read is left out rather than ending the walk
+    private static List<string> ArchivesUnder(ContentResolver resolver, global::Android.Net.Uri tree, bool subfolders)
     {
-        var found = new List<(string Name, string Id)>();
-        var pending = new Stack<string>();
-        pending.Push(global::Android.Provider.DocumentsContract.GetTreeDocumentId(tree)!);
+        var found = new List<(string Path, string Id)>();
+        var pending = new Stack<(string Id, string Path)>();
+        pending.Push((global::Android.Provider.DocumentsContract.GetTreeDocumentId(tree)!, ""));
         while (pending.Count > 0)
         {
-            var parent = pending.Pop();
-            var children = global::Android.Provider.DocumentsContract.BuildChildDocumentsUriUsingTree(tree, parent);
-            using var cursor = resolver.Query(children, new[]
+            var (parent, folder) = pending.Pop();
+            var children = global::Android.Provider.DocumentsContract.BuildChildDocumentsUriUsingTree(tree, parent)!;
+            using var cursor = Query(resolver, children, new[]
             {
                 global::Android.Provider.DocumentsContract.Document.ColumnDocumentId,
                 global::Android.Provider.DocumentsContract.Document.ColumnDisplayName,
                 global::Android.Provider.DocumentsContract.Document.ColumnMimeType,
-            }, null, null, null);
+            });
             if (cursor is null)
                 continue;
             while (cursor.MoveToNext())
@@ -214,44 +216,28 @@ public static class AndroidHost
                 if (docId is null)
                     continue;
                 if (mime == global::Android.Provider.DocumentsContract.Document.MimeTypeDir)
-                    pending.Push(docId);
+                {
+                    if (subfolders)
+                        pending.Push((docId, folder + name + "/"));
+                }
                 else if (ArchiveService.IsSupportedArchive(name))
-                    found.Add((name, global::Android.Provider.DocumentsContract.BuildDocumentUriUsingTree(tree, docId)!.ToString()!));
+                    found.Add((folder + name, global::Android.Provider.DocumentsContract.BuildDocumentUriUsingTree(tree, docId)!.ToString()!));
             }
         }
-        found.Sort((a, b) => NaturalCompare(a.Name, b.Name));
+        found.Sort((a, b) => ArchiveService.NaturalCompare(a.Path, b.Path));
         return found.Select(f => f.Id).ToList();
     }
 
-    //digit runs compare as numbers, so "issue 2" comes before "issue 10"
-    private static int NaturalCompare(string a, string b)
+    private static global::Android.Database.ICursor? Query(ContentResolver resolver, global::Android.Net.Uri uri, string[] columns)
     {
-        int i = 0, j = 0;
-        while (i < a.Length && j < b.Length)
+        try
         {
-            if (char.IsDigit(a[i]) && char.IsDigit(b[j]))
-            {
-                int si = i, sj = j;
-                while (i < a.Length && char.IsDigit(a[i])) i++;
-                while (j < b.Length && char.IsDigit(b[j])) j++;
-                var na = a[si..i].TrimStart('0');
-                var nb = b[sj..j].TrimStart('0');
-                if (na.Length != nb.Length)
-                    return na.Length - nb.Length;
-                var c = string.CompareOrdinal(na, nb);
-                if (c != 0)
-                    return c;
-            }
-            else
-            {
-                var c = char.ToLowerInvariant(a[i]).CompareTo(char.ToLowerInvariant(b[j]));
-                if (c != 0)
-                    return c;
-                i++;
-                j++;
-            }
+            return resolver.Query(uri, columns, null, null, null);
         }
-        return (a.Length - i) - (b.Length - j);
+        catch (System.Exception)
+        {
+            return null;
+        }
     }
 
     //called by the activity for every result; true if it was ours

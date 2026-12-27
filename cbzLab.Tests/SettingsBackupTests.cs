@@ -20,6 +20,54 @@ public class SettingsBackupTests : IDisposable
         return path;
     }
 
+    private int Import(string path)
+    {
+        using var stream = File.OpenRead(path);
+        return _cfg.Settings.ImportBackup(stream);
+    }
+
+    private void Export(string path)
+    {
+        using var stream = File.Create(path);
+        _cfg.Settings.ExportBackup(stream);
+    }
+
+    [Fact]
+    public void TheComicVineKeyStaysOutOfABackupAndSurvivesAnImport()
+    {
+        _cfg.Settings.Settings.ComicVineApiKey = "secret-key";
+        _cfg.Settings.Settings.Theme = "Nord";
+        _cfg.Settings.Save();
+        var zipPath = _cfg.TempFile("out.cbzlab");
+        Export(zipPath);
+
+        using (var zip = ZipFile.OpenRead(zipPath))
+        using (var reader = new StreamReader(zip.Entries.Single(e => e.FullName == "cbzLab_settings.json").Open()))
+        {
+            var json = reader.ReadToEnd();
+            Assert.Contains("Nord", json);
+            Assert.DoesNotContain("secret-key", json);
+        }
+
+        Import(zipPath);
+        Assert.Equal("secret-key", _cfg.Settings.Settings.ComicVineApiKey);
+    }
+
+    [Fact]
+    public void ADamagedBackupChangesNothing()
+    {
+        _cfg.Settings.Settings.Theme = "Nord";
+        _cfg.Settings.Save();
+        var backup = Backup(("recent_values.json", "{\"new\":[]}"), ("cbzLab_settings.json", "{ not json"));
+
+        Assert.ThrowsAny<Exception>(() => Import(backup));
+        Assert.ThrowsAny<Exception>(() => Import(Backup(("holiday.jpg", "x"))));
+
+        Assert.Equal("Nord", _cfg.Settings.Settings.Theme);
+        Assert.False(File.Exists(Path.Combine(_cfg.ConfigDir, "recent_values.json")));
+        Assert.Empty(Directory.GetDirectories(_cfg.ConfigDir, "import-*"));
+    }
+
     //zip-slip: a crafted backup must not be able to write outside the config folder
     [Fact]
     public void Import_RefusesEntriesThatEscapeTheConfigFolder()
@@ -30,7 +78,7 @@ public class SettingsBackupTests : IDisposable
             ("themes/../../escaped.txt", "pwned"),
             ("recent_values.json", "{}"));
 
-        var skipped = _cfg.Settings.ImportBackup(backup);
+        var skipped = Import(backup);
 
         Assert.Equal(2, skipped);
         Assert.False(File.Exists(escapeTarget));
@@ -41,7 +89,7 @@ public class SettingsBackupTests : IDisposable
     public void Import_ReloadsTheImportedSettings()
     {
         var backup = Backup(("cbzLab_settings.json", "{ \"theme\": \"Nord\" }"));
-        _cfg.Settings.ImportBackup(backup);
+        Import(backup);
         Assert.Equal("Nord", _cfg.Settings.Settings.Theme);
     }
 
@@ -49,7 +97,7 @@ public class SettingsBackupTests : IDisposable
     public void Import_IgnoresAutosaveDraftsAndLogs()
     {
         var backup = Backup(("autosave/abc.json", "{}"), ("logs/cbzLab-1.log", "x"));
-        _cfg.Settings.ImportBackup(backup);
+        Import(backup);
         Assert.False(File.Exists(Path.Combine(_cfg.ConfigDir, "autosave", "abc.json")));
         Assert.False(Directory.Exists(Path.Combine(_cfg.ConfigDir, "logs")));
     }
@@ -62,7 +110,7 @@ public class SettingsBackupTests : IDisposable
         _cfg.Settings.Save();
 
         var zipPath = _cfg.TempFile("out.cbzlab");
-        _cfg.Settings.ExportBackup(zipPath);
+        Export(zipPath);
 
         using var zip = ZipFile.OpenRead(zipPath);
         var names = zip.Entries.Select(e => e.FullName).ToList();
@@ -89,6 +137,6 @@ public class SettingsBackupTests : IDisposable
     public void Export_IntoTheConfigFolderDoesNotTryToIncludeItself()
     {
         var zipPath = Path.Combine(_cfg.ConfigDir, "backup.cbzlab");
-        Assert.Null(Record.Exception(() => _cfg.Settings.ExportBackup(zipPath)));
+        Assert.Null(Record.Exception(() => Export(zipPath)));
     }
 }

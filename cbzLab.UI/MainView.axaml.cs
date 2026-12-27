@@ -522,13 +522,7 @@ public partial class MainView : UserControl
         if (files is null)
             return;
 
-        var paths = files.Select(f => ArchiveStorage.IdOf(f.Path)).Where(ArchiveService.IsSupportedArchive).ToList();
-        if (paths.Count == 0)
-        {
-            _viewModel.StatusText = "Drop cbz/cbr files to open them";
-            return;
-        }
-        await _actions.OpenPathsAsync(paths);
+        await _actions.OpenPathsAndFoldersAsync(files.Select(f => ArchiveStorage.IdOf(f.Path)).ToList());
     }
 
     //---------------------------------------------------------------- saving
@@ -1124,6 +1118,10 @@ public partial class MainView : UserControl
     private async void OnCompact(object? sender, RoutedEventArgs e) => await _actions.CompactAsync();
 
     private async void OnRenameFiles(object? sender, RoutedEventArgs e) => await _actions.RenameFilesAsync();
+
+    private void OnFileMenuOpened(object? sender, RoutedEventArgs e) => SubfoldersItem.IsChecked = Settings.Settings.OpenSubfolders;
+
+    private void OnToggleSubfolders(object? sender, RoutedEventArgs e) => _actions.ToggleOpenSubfolders();
 
     private void OnUndo(object? sender, RoutedEventArgs e) => _viewModel.Undo();
 

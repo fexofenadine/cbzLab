@@ -37,6 +37,14 @@
   kept on this computer between runs, and the page strip only reads the pages you scroll to.
 - **Fewer freezes.** Rename's preview, Open Recent and the grid's Size and Modified columns no longer wait
   on the disk. Open Recent keeps an entry whose drive or share is only offline.
+- **Open Folder does more.** Folders can be dropped on the window or given on the command line, long scans
+  show progress and can be cancelled, folders that couldn't be read are listed, and links that loop back
+  no longer list books several times over. **File > Include Subfolders** turns off looking inside
+  subfolders. On Linux, a share opened in the file manager can be picked directly.
+- **View Raw XML keeps every edit**, including page entries, attributes and comments, which used to be
+  dropped without a word. Text whose outermost element isn't ComicInfo is refused, there and in Paste.
+- **Settings backups leave out your ComicVine API key**, and a damaged backup no longer half-replaces your
+  settings.
 
 ### 3.4.0 - 20/12/2026
 

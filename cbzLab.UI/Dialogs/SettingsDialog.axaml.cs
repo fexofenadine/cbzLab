@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -295,8 +296,13 @@ public partial class SettingsDialog : DialogBase
 
         try
         {
-            _settings!.ExportBackup(file.Path.LocalPath);
-            BackupStatus.Text = $"Exported to {file.Path.LocalPath}";
+            //complete before the file is touched, so a failure can't leave half a backup over a good one
+            using var backup = new MemoryStream();
+            _settings!.ExportBackup(backup);
+            backup.Position = 0;
+            await using (var target = await file.OpenWriteAsync())
+                await backup.CopyToAsync(target);
+            BackupStatus.Text = $"Exported to {file.TryGetLocalPath() ?? file.Name}. Your ComicVine API key isn't included.";
         }
         catch (Exception ex)
         {
@@ -327,7 +333,11 @@ public partial class SettingsDialog : DialogBase
 
         try
         {
-            var skipped = _settings!.ImportBackup(picked[0].Path.LocalPath);
+            using var backup = new MemoryStream();
+            await using (var source = await picked[0].OpenReadAsync())
+                await source.CopyToAsync(backup);
+            backup.Position = 0;
+            var skipped = _settings!.ImportBackup(backup);
             Populate(new AppSettingsSnapshot(_settings.Settings));
             BackupStatus.Text = "Imported - restart cbzLab for theme and schema changes to fully take effect."
                 + (skipped == 0 ? "" : $" {skipped} file(s) pointing outside the settings folder were ignored.");

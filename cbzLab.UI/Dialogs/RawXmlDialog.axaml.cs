@@ -12,6 +12,7 @@ namespace cbzLab.Dialogs;
 public partial class RawXmlDialog : DialogBase
 {
     private Dictionary<string, string>? _result;
+    private byte[]? _raw;
 
     public RawXmlDialog()
     {
@@ -19,9 +20,9 @@ public partial class RawXmlDialog : DialogBase
     }
 
     //the values to apply, or null if the user cancelled or changed nothing
-    public static async Task<Dictionary<string, string>?> ShowAsync(Visual owner, string fileName, string xml)
+    public static async Task<Dictionary<string, string>?> ShowAsync(Visual owner, string fileName, byte[]? raw, string xml)
     {
-        var dlg = new RawXmlDialog { Title = "ComicInfo.xml" };
+        var dlg = new RawXmlDialog { Title = "ComicInfo.xml", _raw = raw };
         dlg.HintText.Text = $"{fileName} - includes edits not yet saved. Changes made here replace the book's metadata when you apply them.";
         dlg.XmlBox.Text = xml;
         await DialogHost.ShowAsync(owner, dlg);
@@ -30,20 +31,12 @@ public partial class RawXmlDialog : DialogBase
 
     private void OnApply(object? sender, RoutedEventArgs e)
     {
-        var text = XmlBox.Text ?? "";
-        var values = ComicInfoXml.Parse(Encoding.UTF8.GetBytes(text), out var unreadable);
-        if (unreadable)
+        var values = ComicInfoXml.FromEdited(_raw, XmlBox.Text ?? "", out var problem);
+        if (values is null)
         {
-            ErrorText.Text = "That is not well-formed XML.";
+            ErrorText.Text = problem;
             return;
         }
-
-        if (values.Count == 0)
-        {
-            ErrorText.Text = "That is not ComicInfo XML (no recognised fields found).";
-            return;
-        }
-
         _result = values;
         Close();
     }

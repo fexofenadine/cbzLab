@@ -24,7 +24,7 @@ public class FindArchivesUnderTests : IDisposable
         Touch("series a/two.cbr");
         Touch("series b/deep/deeper/three.cbz");
 
-        var found = ArchiveService.FindArchivesUnder(_root);
+        var found = FolderScan.Run(_root).Found;
 
         Assert.Equal(4, found.Count);
         Assert.Contains(found, f => f.EndsWith("three.cbz"));
@@ -41,7 +41,7 @@ public class FindArchivesUnderTests : IDisposable
         Touch("sub/also-keep.rar");
         Touch("sub/thumbs.db");
 
-        var found = ArchiveService.FindArchivesUnder(_root);
+        var found = FolderScan.Run(_root).Found;
 
         Assert.Equal(2, found.Count);
         Assert.All(found, f => Assert.True(ArchiveService.IsSupportedArchive(f)));
@@ -54,7 +54,7 @@ public class FindArchivesUnderTests : IDisposable
         Touch("Issue 2.cbz");
         Touch("Issue 1.cbz");
 
-        var found = ArchiveService.FindArchivesUnder(_root).Select(Path.GetFileName).ToList();
+        var found = FolderScan.Run(_root).Found.Select(Path.GetFileName).ToList();
 
         Assert.Equal(new[] { "Issue 1.cbz", "Issue 2.cbz", "Issue 10.cbz" }, found);
     }
@@ -65,7 +65,7 @@ public class FindArchivesUnderTests : IDisposable
         Touch("readme.txt");
         Touch("art/cover.png");
 
-        Assert.Empty(ArchiveService.FindArchivesUnder(_root));
+        Assert.Empty(FolderScan.Run(_root).Found);
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public class FindArchivesUnderTests : IDisposable
     {
         var missing = Path.Combine(_root, "does-not-exist");
 
-        Assert.Empty(ArchiveService.FindArchivesUnder(missing));
+        Assert.Empty(FolderScan.Run(missing).Found);
     }
 
     //a single unreadable branch must not abort the whole scan - the reason this does its own
@@ -89,10 +89,60 @@ public class FindArchivesUnderTests : IDisposable
 
         //deleting the directory out from under a live enumeration is awkward to arrange portably;
         //instead assert the shape that matters: every readable branch is still returned
-        var found = ArchiveService.FindArchivesUnder(_root);
+        var found = FolderScan.Run(_root).Found;
 
         Assert.Contains(found, f => f.EndsWith("one.cbz"));
         Assert.Contains(found, f => f.EndsWith("two.cbz"));
+    }
+
+    [Fact]
+    public void LinksBackUpTheTreeDoNotListBooksTwice()
+    {
+        Touch("series/deep/one.cbz");
+        try
+        {
+            Directory.CreateSymbolicLink(Path.Combine(_root, "series", "deep", "loop"), _root);
+            Directory.CreateSymbolicLink(Path.Combine(_root, "shortcut"), Path.Combine(_root, "series"));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return; //windows only lets some accounts make links
+        }
+
+        Assert.Single(FolderScan.Run(_root).Found);
+    }
+
+    [Fact]
+    public void SubfoldersCanBeLeftOut()
+    {
+        Touch("top.cbz");
+        Touch("sub/below.cbz");
+
+        Assert.Equal("top.cbz", Path.GetFileName(FolderScan.Run(_root, subfolders: false).Found.Single()));
+    }
+
+    [Fact]
+    public void AFolderThatCannotBeReadIsReported()
+    {
+        var missing = Path.Combine(_root, "does-not-exist");
+
+        Assert.Equal(missing, FolderScan.Run(missing).Unreadable.Single());
+    }
+
+    [Theory]
+    [InlineData("smb://NAS/Comics/a%20b/c", "smb-share:server=nas,share=comics", "a b/c")]
+    [InlineData("smb://nas/comics", "smb-share:server=nas,share=comics,user=me", "")]
+    [InlineData("smb://nas/comics2", "smb-share:server=nas,share=comics", null)]
+    public void AShareOpenedInTheFileManagerIsReadWhereItIsMounted(string uri, string mount, string? inside)
+    {
+        var mounted = Directory.CreateDirectory(Path.Combine(_root, "gvfs")).FullName;
+        //windows doesn't allow a colon in a name, and has no such mounts
+        if (OperatingSystem.IsWindows())
+            return;
+        var share = Directory.CreateDirectory(Path.Combine(mounted, mount)).FullName;
+
+        Assert.Equal(inside is null ? null : Path.Combine(share, inside).TrimEnd('/'),
+            ArchiveStorage.MountedShare(new Uri(uri), mounted)?.TrimEnd('/'));
     }
 
     [Theory]

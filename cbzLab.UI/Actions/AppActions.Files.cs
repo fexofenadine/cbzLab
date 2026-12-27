@@ -87,7 +87,7 @@ public sealed partial class AppActions
         await OpenPathsAsync(picked.Select(f => ArchiveStorage.IdOf(f.Path)).ToList());
     }
 
-    //opens every archive under a folder, including subfolders. Each file keeps its own absolute
+    //opens every archive in a folder, by default including subfolders. Each file keeps its own absolute
     //path, and every save path writes back to that path, so a tree imported this way saves in
     //place into its original folder without any extra bookkeeping.
     public async Task OpenFolderAsync()
@@ -122,47 +122,102 @@ public sealed partial class AppActions
         if (picked.Count == 0)
             return;
 
-        var root = picked[0].Path.LocalPath;
-        ViewModel.StatusText = $"Scanning {System.IO.Path.GetFileName(root.TrimEnd(System.IO.Path.DirectorySeparatorChar))}...";
-
-        List<string> found;
-        try
-        {
-            found = await Task.Run(() => ArchiveService.FindArchivesUnder(root));
-        }
-        catch (Exception ex)
-        {
-            Log.Error($"Could not scan '{root}'", ex);
-            await MessageDialog.ShowAsync(Owner, "Could not scan folder", ex.Message);
-            return;
-        }
-
-        if (found.Count == 0)
+        if (ArchiveStorage.LocalPathOf(picked[0].Path) is not { } root)
         {
             await MessageDialog.ShowAsync(Owner, "Open Folder",
-                $"No cbz, cbr, zip or rar archives were found under:\n{root}");
+                $"{Uri.UnescapeDataString(picked[0].Path.ToString())} can't be read as a folder. If it's a network "
+                + "share, open it in your file manager or mount it first, then try again.");
             return;
         }
-
-        //opening a few thousand files is supported, but it is still worth being asked first
-        if (found.Count >= LargeImportConfirmThreshold)
-        {
-            var proceed = await ConfirmDialog.ShowAsync(Owner, "Open folder",
-                $"Found {found.Count} archives under:\n{root}\n\nOpen all of them?", "Open All");
-            if (!proceed)
-            {
-                ViewModel.StatusText = "Ready";
-                return;
-            }
-        }
-
-        if (root != Settings.Settings.LastOpenFolder)
+        if (root != Settings.Settings.LastOpenFolder && await Task.Run(() => System.IO.Directory.Exists(root)))
         {
             Settings.Settings.LastOpenFolder = root;
             Settings.Save();
         }
+        await OpenPathsAndFoldersAsync(new[] { root });
+    }
 
-        await OpenPathsAsync(found);
+    /// <summary>Opens a mix of books and folders, as dropped on the window or given on the command line.</summary>
+    public async Task OpenPathsAndFoldersAsync(IReadOnlyList<string> paths)
+    {
+        var folders = await Task.Run(() => paths.Where(System.IO.Directory.Exists).ToList());
+        var books = paths.Except(folders).Where(ArchiveService.IsSupportedArchive).ToList();
+        if (folders.Count > 0)
+        {
+            if (await ScanFoldersAsync(folders) is not { } found)
+                return;
+            books.AddRange(found);
+        }
+        if (books.Count == 0)
+        {
+            if (folders.Count == 0)
+                ViewModel.StatusText = "Only cbz, cbr, zip and rar files, or folders of them, can be opened";
+            return;
+        }
+        await OpenPathsAsync(books);
+    }
+
+    //null when there's nothing to open: none found, cancelled, or declined
+    private async Task<List<string>?> ScanFoldersAsync(IReadOnlyList<string> folders)
+    {
+        var where = string.Join("\n", folders);
+        var subfolders = Settings.Settings.OpenSubfolders;
+        var progress = new ProgressDialog("Looking for comic archives", 1);
+        var latest = (Found: 0, Folder: folders[0]);
+        var scan = Task.Run(() => folders
+            .Select(f => FolderScan.Run(f, subfolders, (count, dir) => latest = (count, dir), progress.Token)).ToList());
+
+        //most scans are over before a dialog would be worth showing
+        if (await Task.WhenAny(scan, Task.Delay(400)) != scan)
+        {
+            progress.ShowNonBlocking(Owner);
+            while (await Task.WhenAny(scan, Task.Delay(200)) != scan)
+                progress.ShowWorking($"{latest.Found} found - {latest.Folder}");
+            progress.Complete();
+        }
+
+        List<FolderScan> results;
+        try
+        {
+            results = await scan;
+        }
+        catch (OperationCanceledException)
+        {
+            ViewModel.StatusText = "Scan cancelled - nothing was opened";
+            return null;
+        }
+
+        var found = results.SelectMany(r => r.Found).Distinct(PathComparison.Comparer).ToList();
+        var unreadable = results.SelectMany(r => r.Unreadable).ToList();
+        if (unreadable.Count > 0)
+        {
+            Log.Warning($"Folders that could not be read: {string.Join("; ", unreadable)}");
+            await MessageDialog.ShowAsync(Owner, "Some folders could not be read",
+                "Books in these were not looked for:\n\n" + string.Join("\n", unreadable.Take(15))
+                + (unreadable.Count > 15 ? $"\n...and {unreadable.Count - 15} more (all are in the log)" : ""));
+        }
+        if (found.Count == 0)
+        {
+            if (unreadable.Count == 0)
+                await MessageDialog.ShowAsync(Owner, "Open Folder", $"No cbz, cbr, zip or rar archives were found in:\n{where}"
+                    + (subfolders ? "" : "\n\nSubfolders weren't searched: Include Subfolders is off in the File menu."));
+            return null;
+        }
+
+        //opening a few thousand files is supported, but it is still worth being asked first
+        if (found.Count >= LargeImportConfirmThreshold && !await ConfirmDialog.ShowAsync(Owner, "Open folder",
+                $"Found {found.Count} archives in:\n{where}\n\nOpen all of them?", "Open All"))
+        {
+            ViewModel.StatusText = "Ready";
+            return null;
+        }
+        return found;
+    }
+
+    public void ToggleOpenSubfolders()
+    {
+        Settings.Settings.OpenSubfolders = !Settings.Settings.OpenSubfolders;
+        Settings.Save();
     }
 
     public async Task OpenFolderWithHostAsync(bool anyApp)

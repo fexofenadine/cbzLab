@@ -41,9 +41,11 @@
               KeyDown="OnRootGridKeyDown">
 
             <Menu x:Name="MainMenu" Grid.Row="0">
-                <MenuItem Header="_File">
+                <MenuItem Header="_File" SubmenuOpened="OnFileMenuOpened">
                     <MenuItem Header="Open…" Click="OnOpen" HotKey="Ctrl+O" />
                     <MenuItem x:Name="OpenFolderItem" Header="Open Folder…" Click="OnOpenFolder" HotKey="Ctrl+Shift+O" />
+                    <MenuItem x:Name="SubfoldersItem" Header="Include Subfolders" ToggleType="CheckBox" Click="OnToggleSubfolders"
+                              ToolTip.Tip="Whether Open Folder, and a folder dropped on the window, look inside subfolders too" />
                     <MenuItem x:Name="OpenExternalItem" Header="Open with Another File Manager…" Click="OnOpenExternal" IsVisible="False" />
                     <MenuItem x:Name="OpenFolderExternalItem" Header="Open Folder with Another File Manager…" Click="OnOpenFolderExternal" IsVisible="False" />
                     <!--populated via RecentMenu.Items in code, see BuildRecentMenu-->
@@ -386,7 +388,7 @@
             <Border x:Name="DropOverlay" Grid.Row="0" Grid.RowSpan="4"
                     Background="#B0000000" BorderBrush="DodgerBlue" BorderThickness="3"
                     IsVisible="False" IsHitTestVisible="False">
-                <TextBlock Text="Drop comic archives to open" FontSize="22" FontWeight="SemiBold"
+                <TextBlock Text="Drop comic archives or folders to open" FontSize="22" FontWeight="SemiBold"
                            Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
         </Grid>

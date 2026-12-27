@@ -231,40 +231,6 @@ public class ArchiveService
     public static bool IsSupportedArchive(string path) =>
         Path.GetExtension(path).ToLowerInvariant() is ".cbz" or ".cbr" or ".zip" or ".rar";
 
-    /// <summary>
-    /// Every supported archive under <paramref name="root"/>, including subfolders, natural-sorted.
-    /// An unreadable branch (permissions, a broken junction) is skipped rather than aborting the
-    /// whole scan, which is what EnumerateFiles with AllDirectories would do on the first failure.
-    /// </summary>
-    public static List<string> FindArchivesUnder(string root)
-    {
-        var found = new List<string>();
-        var pending = new Stack<string>();
-        pending.Push(root);
-
-        while (pending.Count > 0)
-        {
-            var dir = pending.Pop();
-            try
-            {
-                foreach (var file in Directory.EnumerateFiles(dir))
-                {
-                    if (IsSupportedArchive(file))
-                        found.Add(file);
-                }
-                foreach (var sub in Directory.EnumerateDirectories(dir))
-                    pending.Push(sub);
-            }
-            catch (Exception)
-            {
-                //skip this branch, keep scanning the rest
-            }
-        }
-
-        found.Sort(NaturalCompare);
-        return found;
-    }
-
     /// <summary>Extracts just the cover bytes, for a file whose metadata is already open.</summary>
     public byte[]? ReadCoverBytes(string path, string? coverChoice = null)
     {
@@ -303,7 +269,7 @@ public class ArchiveService
     //CombineService - page order must be derived the same way in both places.
     //walks both names as alternating text and digit runs without allocating: every sort of pages
     //or files runs this, tens of thousands of times on a big import
-    internal static int NaturalCompare(string a, string b)
+    public static int NaturalCompare(string a, string b)
     {
         var ia = 0;
         var ib = 0;

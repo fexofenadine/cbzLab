@@ -52,6 +52,9 @@ public static class ComicInfoXml
     //applies values on top of the original document; empty values remove their element
     public static byte[] Build(byte[]? originalRaw, IReadOnlyDictionary<string, string> values)
     {
+        if (values.TryGetValue(EditedXmlTag, out var edited) && edited.Length > 0)
+            originalRaw = Encoding.UTF8.GetBytes(WithoutInvalidChars(edited));
+
         XDocument doc;
         try
         {
@@ -69,6 +72,8 @@ public static class ComicInfoXml
 
         foreach (var (tag, rawValue) in values)
         {
+            if (tag == EditedXmlTag)
+                continue;
             var value = WithoutInvalidChars(rawValue);
             if (tag == FrontCoverTag)
             {
@@ -120,6 +125,37 @@ public static class ComicInfoXml
     /// autosave like any field. The '@' can't start an xml element name, so it never meets a real tag.
     /// </summary>
     public const string FrontCoverTag = "@FrontCover";
+
+    /// <summary>
+    /// Not an element either: the whole document as edited by hand in the raw xml view, when the edit
+    /// reached parts no field stands for (page entries, attributes, comments). Build starts from it in
+    /// place of what's on disk. A save makes it the book's own xml, so it only lives until then.
+    /// </summary>
+    public const string EditedXmlTag = "@EditedXml";
+
+    /// <summary>
+    /// The values that hand-edited xml stands for, with <see cref="EditedXmlTag"/> only if the fields alone
+    /// wouldn't reproduce it on top of <paramref name="raw"/>. Null, with why, for text that won't do.
+    /// </summary>
+    public static Dictionary<string, string>? FromEdited(byte[]? raw, string text, out string problem)
+    {
+        var bytes = Encoding.UTF8.GetBytes(text);
+        var values = Parse(bytes, out var unreadable);
+        problem = unreadable ? "That is not well-formed XML."
+            : LoadSafe(bytes).Root?.Name.LocalName != "ComicInfo" ? "That is not ComicInfo XML (its outermost element isn't ComicInfo)."
+            : values.Count == 0 ? "No recognised fields were found in that."
+            : "";
+        if (problem.Length > 0)
+            return null;
+
+        //fields the text no longer has are removals, as they will be when it's saved
+        var onDisk = Parse(raw).Keys.Except(values.Keys).ToDictionary(k => k, _ => "", StringComparer.Ordinal);
+        foreach (var (tag, value) in values)
+            onDisk[tag] = value;
+        if (!Build(raw, onDisk).AsSpan().SequenceEqual(Build(bytes, values)))
+            values[EditedXmlTag] = text;
+        return values;
+    }
 
     /// <summary>Values that aren't elements of their own, so never offered as fields.</summary>
     public static bool IsPseudoTag(string tag) => tag.StartsWith('@');
@@ -283,6 +319,8 @@ public static class ComicInfoXml
             Indent = true,
             IndentChars = "  ",
             Encoding = new UTF8Encoding(false),
+            //the same on every system, so a book doesn't change just by being saved on another one
+            NewLineChars = "\r\n",
         };
         using var ms = new MemoryStream();
         using (var writer = XmlWriter.Create(ms, settings))

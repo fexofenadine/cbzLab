@@ -195,7 +195,7 @@ public sealed partial class AppActions
             return;
 
         var xml = ComicInfoXml.ToDisplayString(file.RawXml, file.BuildWriteValues());
-        var values = await RawXmlDialog.ShowAsync(Owner, file.FileName, xml);
+        var values = await RawXmlDialog.ShowAsync(Owner, file.FileName, file.RawXml, xml);
         if (values is null)
             return;
 
@@ -224,12 +224,13 @@ public sealed partial class AppActions
             return;
         }
 
-        var values = ComicInfoXml.Parse(System.Text.Encoding.UTF8.GetBytes(text));
-        if (values.Count == 0)
+        if (ComicInfoXml.FromEdited(file.RawXml, text, out var problem) is not { } values)
         {
-            await MessageDialog.ShowAsync(Owner, "Paste XML", "The clipboard text is not valid ComicInfo XML.");
+            await MessageDialog.ShowAsync(Owner, "Paste XML", "The clipboard text can't be used. " + problem);
             return;
         }
+        //only the fields are pasted: another book's page list would be wrong for this one
+        values.Remove(ComicInfoXml.EditedXmlTag);
 
         ViewModel.RegisterExtrasFrom(values.Keys);
         using (ViewModel.History.Begin("Paste ComicInfo.xml"))

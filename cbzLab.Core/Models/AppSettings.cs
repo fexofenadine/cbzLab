@@ -116,6 +116,9 @@ public class AppSettings
     [JsonPropertyName("last_open_folder")]
     public string LastOpenFolder { get; set; } = "";
 
+    //whether Open Folder, and a folder dropped on the window, look inside subfolders too
+    public bool OpenSubfolders { get; set; } = true;
+
     //ordered list of enabled toolbar item ids; full catalog is in MainWindow
     [JsonPropertyName("toolbar_buttons")]
     public List<string> ToolbarButtons { get; set; } = new()
