@@ -6,9 +6,10 @@ using System.Text.Json;
 namespace cbzLab.Services;
 
 /// <summary>
-/// The fast save for a CBZ written back onto itself. Every cbzLab save leaves ComicInfo.xml as the
-/// archive's last entry, so a later save can cut the file at that entry and write only the new xml
-/// and a new central directory: the pages are never read or rewritten. On a network share that is
+/// The fast save for a CBZ written back onto itself. The new ComicInfo.xml and a new central directory
+/// go at the end of the file: over the old ones when ComicInfo.xml was the last entry, as every cbzLab
+/// save leaves it, or else after the pages, with the old one dropped from the directory and left behind
+/// as an unlisted ComicInfo.bak of a few KB. Either way the pages are never read or rewritten. On a network share that is
 /// the difference between moving the whole book twice (once each way) and moving a few kilobytes -
 /// measured at 1.3 s against 0.05 s for a 20 MB book on a real NAS.
 ///
@@ -19,129 +20,130 @@ namespace cbzLab.Services;
 /// once a save returns.
 ///
 /// Anything it doesn't fully understand is refused (null plan) and the caller falls back to the full
-/// rebuild: ZIP64, multi-disk, a central directory that isn't directly before the end record, more than
-/// one ComicInfo.xml, or one that isn't the last entry.
+/// rebuild: ZIP64, multi-disk, a central directory that isn't directly before the end record, or more
+/// than one ComicInfo.xml.
 /// </summary>
 public static partial class ZipTailSave
 {
-    private const uint LocalSig = 0x04034b50, CentralSig = 0x02014b50, EndSig = 0x06054b50, Zip64LocatorSig = 0x07064b50;
-    private const int EndRecordSize = 22, MaxEndSearch = EndRecordSize + ushort.MaxValue;
+    private const uint LocalSig = ZipDirectory.LocalSig, CentralSig = ZipDirectory.CentralSig, EndSig = ZipDirectory.EndSig;
 
-    /// <summary>Where to cut the file and what to write from there.</summary>
-    public sealed record TailPlan(long Cut, byte[] NewTail, long OriginalLength);
+    /// <summary>
+    /// Where to cut the file and what to write from there. OrphanAt is where the old ComicInfo.xml's
+    /// extension sits in its own header when its data stays behind, or -1.
+    /// </summary>
+    public sealed record TailPlan(long Cut, byte[] NewTail, long OriginalLength, long OrphanAt = -1);
+
+    //what a ComicInfo.xml left behind is renamed to: same length, so only these bytes change
+    private static readonly byte[] OrphanExtension = Encoding.ASCII.GetBytes("bak");
 
     /// <summary>The plan for replacing the archive's ComicInfo.xml with <paramref name="xml"/>; null when the fast path can't be used safely.</summary>
     public static TailPlan? Plan(Stream archive, byte[] xml, DateTime now)
     {
-        var length = archive.Length;
-        if (length < EndRecordSize)
+        if (ZipDirectory.Read(archive) is not { } directory)
             return null;
 
-        var searchLength = (int)Math.Min(length, MaxEndSearch);
-        var end = new byte[searchLength];
-        archive.Seek(length - searchLength, SeekOrigin.Begin);
-        archive.ReadExactly(end);
+        var kept = directory.Entries.Where(e => !ArchiveEntries.IsComicInfo(e.Name)).ToList();
+        if (directory.Entries.Count - kept.Count > 1 || kept.Count + 1 >= ushort.MaxValue)
+            return null;
 
-        //the end record, found by its signature with a comment length that reaches exactly to the end
-        var endAt = -1;
-        for (var i = searchLength - EndRecordSize; i >= 0; i--)
+        //by default the new xml goes where the directory was, after everything else
+        var cut = directory.Offset;
+        long orphanAt = -1;
+        if (directory.Entries.Find(e => ArchiveEntries.IsComicInfo(e.Name)) is { } old)
         {
-            if (BinaryPrimitives.ReadUInt32LittleEndian(end.AsSpan(i)) == EndSig
-                && i + EndRecordSize + BinaryPrimitives.ReadUInt16LittleEndian(end.AsSpan(i + 20)) == searchLength)
-            {
-                endAt = i;
-                break;
-            }
-        }
-        if (endAt < 0)
-            return null;
-
-        var e = end.AsSpan(endAt);
-        var thisDisk = BinaryPrimitives.ReadUInt16LittleEndian(e[4..]);
-        var cdDisk = BinaryPrimitives.ReadUInt16LittleEndian(e[6..]);
-        var entriesHere = BinaryPrimitives.ReadUInt16LittleEndian(e[8..]);
-        var entriesTotal = BinaryPrimitives.ReadUInt16LittleEndian(e[10..]);
-        long cdSize = BinaryPrimitives.ReadUInt32LittleEndian(e[12..]);
-        long cdOffset = BinaryPrimitives.ReadUInt32LittleEndian(e[16..]);
-        var comment = end.AsSpan(endAt + EndRecordSize).ToArray();
-        var endOffset = length - searchLength + endAt;
-
-        if (thisDisk != 0 || cdDisk != 0 || entriesHere != entriesTotal
-            || entriesTotal == ushort.MaxValue || cdSize == uint.MaxValue || cdOffset == uint.MaxValue)
-            return null;
-        //a zip64 locator sits directly before the end record
-        if (endAt >= 20 && BinaryPrimitives.ReadUInt32LittleEndian(end.AsSpan(endAt - 20)) == Zip64LocatorSig)
-            return null;
-        if (cdOffset + cdSize != endOffset)
-            return null;
-
-        var cd = new byte[cdSize];
-        archive.Seek(cdOffset, SeekOrigin.Begin);
-        archive.ReadExactly(cd);
-
-        var kept = new List<byte[]>();
-        long comicInfoOffset = -1, lastOffset = -1;
-        var comicInfoCount = 0;
-        var pos = 0;
-        for (var n = 0; n < entriesTotal; n++)
-        {
-            if (pos + 46 > cd.Length || BinaryPrimitives.ReadUInt32LittleEndian(cd.AsSpan(pos)) != CentralSig)
-                return null;
-            var r = cd.AsSpan(pos);
-            var compressed = BinaryPrimitives.ReadUInt32LittleEndian(r[20..]);
-            var uncompressed = BinaryPrimitives.ReadUInt32LittleEndian(r[24..]);
-            var nameLength = BinaryPrimitives.ReadUInt16LittleEndian(r[28..]);
-            var extraLength = BinaryPrimitives.ReadUInt16LittleEndian(r[30..]);
-            var commentLength = BinaryPrimitives.ReadUInt16LittleEndian(r[32..]);
-            var startDisk = BinaryPrimitives.ReadUInt16LittleEndian(r[34..]);
-            long localOffset = BinaryPrimitives.ReadUInt32LittleEndian(r[42..]);
-            var recordLength = 46 + nameLength + extraLength + commentLength;
-            if (pos + recordLength > cd.Length || startDisk != 0
-                || compressed == uint.MaxValue || uncompressed == uint.MaxValue || localOffset == uint.MaxValue)
+            var header = new byte[30];
+            archive.Seek(old.LocalOffset, SeekOrigin.Begin);
+            archive.ReadExactly(header);
+            if (BinaryPrimitives.ReadUInt32LittleEndian(header) != LocalSig)
                 return null;
 
-            var name = Encoding.UTF8.GetString(cd, pos + 46, nameLength);
-            lastOffset = Math.Max(lastOffset, localOffset);
-            if (ArchiveEntries.IsComicInfo(name))
+            if (kept.All(e => e.LocalOffset < old.LocalOffset))
             {
-                comicInfoCount++;
-                comicInfoOffset = localOffset;
+                //the last entry: nothing else's data comes after it, so it can be cut off
+                cut = old.LocalOffset;
             }
             else
             {
-                kept.Add(cd[pos..(pos + recordLength)]);
+                //its data has pages after it, so it stays where it is, out of the directory. readers that
+                //walk the entries instead would still find it, so it also stops being called ComicInfo.xml
+                var name = new byte[BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(26))];
+                archive.ReadExactly(name);
+                if (!ArchiveEntries.IsComicInfo(Encoding.UTF8.GetString(name)))
+                    return null;
+                orphanAt = old.LocalOffset + header.Length + name.Length - OrphanExtension.Length;
             }
-            pos += recordLength;
-        }
-        if (pos != cd.Length || comicInfoCount > 1)
-            return null;
-
-        long cut;
-        if (comicInfoCount == 1)
-        {
-            //only safe to cut there when nothing else's data comes after it
-            if (comicInfoOffset != lastOffset)
-                return null;
-            var local = new byte[4];
-            archive.Seek(comicInfoOffset, SeekOrigin.Begin);
-            archive.ReadExactly(local);
-            if (BinaryPrimitives.ReadUInt32LittleEndian(local) != LocalSig)
-                return null;
-            cut = comicInfoOffset;
-        }
-        else
-        {
-            cut = cdOffset;
         }
 
-        if (kept.Count + 1 >= ushort.MaxValue)
-            return null;
-
-        var newTail = BuildTail(cut, kept, xml, comment, now);
-        if (cut + newTail.Length >= uint.MaxValue)
-            return null;
-        return new TailPlan(cut, newTail, length);
+        var newTail = BuildTail(cut, kept.Select(e => e.Raw).ToList(), xml, directory.Comment, now);
+        return cut + newTail.Length >= uint.MaxValue ? null : new TailPlan(cut, newTail, archive.Length, orphanAt);
     }
+
+    /// <summary>
+    /// Writes a copy of <paramref name="source"/> with <paramref name="xml"/> as its last entry, moving each
+    /// page's compressed bytes across as they are rather than unpacking and packing them again. False, with
+    /// nothing written, for an archive <see cref="ZipDirectory"/> won't vouch for. Leaves out folders and
+    /// anything not in the directory, such as a ComicInfo.xml an in-place save left behind.
+    /// </summary>
+    public static bool TryRebuild(Stream source, Stream destination, byte[] xml, DateTime now)
+    {
+        if (ZipDirectory.Read(source) is not { } directory || directory.Entries.Any(e => e.IsEncrypted)
+            || directory.Entries.Count + 1 >= ushort.MaxValue || source.Length + xml.Length + 1024 >= uint.MaxValue)
+            return false;
+
+        var entries = directory.Entries
+            .Where(e => !ArchiveEntries.IsComicInfo(e.Name) && !e.Name.EndsWith('/') && !e.Name.EndsWith('\\'))
+            .ToList();
+        //every header is checked before the first byte is written, so a refusal leaves nothing half done
+        var headers = new List<byte[]>(entries.Count);
+        foreach (var entry in entries)
+        {
+            var header = new byte[30];
+            source.Seek(entry.LocalOffset, SeekOrigin.Begin);
+            source.ReadExactly(header);
+            var dataAt = entry.LocalOffset + 30L + BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(26))
+                + BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(28));
+            if (BinaryPrimitives.ReadUInt32LittleEndian(header) != LocalSig || dataAt + entry.CompressedSize > directory.Offset)
+                return false;
+            headers.Add(header);
+        }
+
+        var kept = new List<byte[]>(entries.Count);
+        var buffer = new byte[1 << 20];
+        long offset = 0;
+        for (var i = 0; i < entries.Count; i++)
+        {
+            var (entry, header, record) = (entries[i], headers[i], (byte[])entries[i].Raw.Clone());
+
+            //the sizes go in the header itself, from the directory, so a trailing data descriptor isn't needed
+            var flags = (ushort)(entry.Flags & ~8);
+            BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(6), flags);
+            record.AsSpan(16, 12).CopyTo(header.AsSpan(14));
+            BinaryPrimitives.WriteUInt16LittleEndian(record.AsSpan(8), flags);
+            BinaryPrimitives.WriteUInt32LittleEndian(record.AsSpan(42), (uint)offset);
+            UseForwardSlashes(record.AsSpan(46, BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(28))));
+
+            var names = new byte[BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(26)) + BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(28))];
+            source.Seek(entry.LocalOffset + 30L, SeekOrigin.Begin);
+            source.ReadExactly(names);
+            UseForwardSlashes(names.AsSpan(0, BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(26))));
+
+            destination.Write(header);
+            destination.Write(names);
+            for (long left = entry.CompressedSize; left > 0;)
+            {
+                var part = buffer.AsSpan(0, (int)Math.Min(left, buffer.Length));
+                source.ReadExactly(part);
+                destination.Write(part);
+                left -= part.Length;
+            }
+            kept.Add(record);
+            offset += header.Length + names.Length + entry.CompressedSize;
+        }
+        destination.Write(BuildTail(offset, kept, xml, directory.Comment, now));
+        return true;
+    }
+
+    private static void UseForwardSlashes(Span<byte> name) => name.Replace((byte)'\\', (byte)'/');
 
     private static byte[] BuildTail(long cut, List<byte[]> kept, byte[] xml, byte[] comment, DateTime now)
     {
@@ -245,7 +247,8 @@ public static partial class ZipTailSave
 
     //---------------------------------------------------------------- applying, with the journal
 
-    private sealed record Journal(string Path, long Cut, long OriginalLength, long NewLength, string OriginalTail, string NewTailStart);
+    private sealed record Journal(string Path, long Cut, long OriginalLength, long NewLength, string OriginalTail, string NewTailStart,
+        long OrphanAt = -1, string? OrphanOriginal = null);
 
     /// <summary>
     /// Saves by rewriting only the archive's tail. False (nothing changed) when the fast path doesn't
@@ -264,13 +267,26 @@ public static partial class ZipTailSave
         file.Seek(plan.Cut, SeekOrigin.Begin);
         file.ReadExactly(originalTail);
 
-        var journalPath = WriteJournal(path, plan, originalTail, journalDir);
+        var orphanOriginal = new byte[plan.OrphanAt < 0 ? 0 : OrphanExtension.Length];
+        if (plan.OrphanAt >= 0)
+        {
+            file.Seek(plan.OrphanAt, SeekOrigin.Begin);
+            file.ReadExactly(orphanOriginal);
+        }
+
+        var journalPath = WriteJournal(path, plan, originalTail, journalDir, orphanOriginal);
 
         try
         {
             file.SetLength(plan.Cut);
             file.Seek(plan.Cut, SeekOrigin.Begin);
             file.Write(plan.NewTail);
+            //after the tail, so a file whose tail is still the old one is known to be untouched
+            if (plan.OrphanAt >= 0)
+            {
+                file.Seek(plan.OrphanAt, SeekOrigin.Begin);
+                file.Write(OrphanExtension);
+            }
             //all the way to the disk or the server: a share can accept a write and only fail it later, and
             //the journal must still be there if it does
             file.Flush(true);
@@ -281,9 +297,7 @@ public static partial class ZipTailSave
             //put it straight back while the handle may still work; if it can't, the journal does it next start
             try
             {
-                file.SetLength(plan.Cut);
-                file.Seek(plan.Cut, SeekOrigin.Begin);
-                file.Write(originalTail);
+                PutBack(file, plan.Cut, originalTail, plan.OrphanAt, orphanOriginal);
                 file.Flush(true);
                 file.Dispose();
                 File.Delete(journalPath);
@@ -300,14 +314,28 @@ public static partial class ZipTailSave
         return true;
     }
 
+    private static void PutBack(FileStream file, long cut, byte[] originalTail, long orphanAt, byte[] orphanOriginal)
+    {
+        if (orphanAt >= 0 && orphanOriginal.Length > 0)
+        {
+            file.Seek(orphanAt, SeekOrigin.Begin);
+            file.Write(orphanOriginal);
+        }
+        file.SetLength(cut);
+        file.Seek(cut, SeekOrigin.Begin);
+        file.Write(originalTail);
+    }
+
     //the bytes about to be replaced, on local disk and flushed to it, so they outlive whatever happens to
     //the write that follows. internal so the tests can stage a save that died part-way
-    internal static string WriteJournal(string path, TailPlan plan, byte[] originalTail, string journalDir)
+    internal static string WriteJournal(string path, TailPlan plan, byte[] originalTail, string journalDir,
+        byte[]? orphanOriginal = null)
     {
         Directory.CreateDirectory(journalDir);
         var journalPath = Path.Combine(journalDir, Guid.NewGuid().ToString("N") + ".json");
         var journal = new Journal(Path.GetFullPath(path), plan.Cut, plan.OriginalLength, plan.Cut + plan.NewTail.Length,
-            Convert.ToBase64String(originalTail), Convert.ToBase64String(plan.NewTail.AsSpan(0, Math.Min(64, plan.NewTail.Length))));
+            Convert.ToBase64String(originalTail), Convert.ToBase64String(plan.NewTail.AsSpan(0, Math.Min(64, plan.NewTail.Length))),
+            plan.OrphanAt, Convert.ToBase64String(orphanOriginal ?? Array.Empty<byte>()));
         using var js = new FileStream(journalPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough);
         JsonSerializer.Serialize(js, journal, JournalJson.Default.Journal);
         js.Flush(true);
@@ -372,9 +400,8 @@ public static partial class ZipTailSave
                     }
                     else if (ours)
                     {
-                        file.SetLength(journal.Cut);
-                        file.Seek(journal.Cut, SeekOrigin.Begin);
-                        file.Write(originalTail);
+                        PutBack(file, journal.Cut, originalTail, journal.OrphanAt,
+                            Convert.FromBase64String(journal.OrphanOriginal ?? ""));
                         file.Flush(true);
                         restored.Add(journal.Path);
                         log.Warning($"Restored '{journal.Path}' after an interrupted save");

@@ -134,7 +134,8 @@ public class FrontCoverTests : IDisposable
 
         //natural order is p1, p2, p10: Image 1 is p2
         Assert.Equal("p2.jpg", Encoding.UTF8.GetString(archive.Read(path).CoverBytes!));
-        Assert.Equal("p2.jpg", Encoding.UTF8.GetString(archive.ReadStreaming(path, true, ArchiveFormat.Cbz).CoverBytes!));
+        using var stream = File.OpenRead(path);
+        Assert.Equal("p2.jpg", Encoding.UTF8.GetString(archive.ReadStreaming(stream, true, ArchiveFormat.Cbz).CoverBytes!));
         Assert.Equal("p10.jpg", Encoding.UTF8.GetString(archive.ReadCoverBytes(path, "2")!));
         Assert.Equal("p1.jpg", Encoding.UTF8.GetString(archive.ReadCoverBytes(path, "")!));
         //out of range falls back to the default

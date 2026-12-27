@@ -213,7 +213,20 @@ public sealed partial class AppActions
     //a recent entry can go stale between sessions, so it's checked at click time
     public async Task OpenRecentAsync(string path)
     {
-        if (!ArchiveStorage.Current.Exists(path))
+        //off the ui thread: a share that's offline can take a while to say so
+        var (exists, folderExists) = await Task.Run(() =>
+        {
+            var found = ArchiveStorage.Current.Exists(path);
+            return (found, found || !ArchiveStorage.Current.IsFile(path) || System.IO.Directory.Exists(System.IO.Path.GetDirectoryName(path)));
+        });
+        if (!exists && !folderExists)
+        {
+            await MessageDialog.ShowAsync(Owner, "File not reachable",
+                $"The folder {ArchiveStorage.Current.Name(path)} is in can't be reached at the moment. If it's on a "
+                + "network share or a removable drive, connect it and try again.");
+            return;
+        }
+        if (!exists)
         {
             Settings.Settings.RecentFiles.Remove(path);
             Settings.Save();
@@ -263,7 +276,8 @@ public sealed partial class AppActions
                 Enumerable.Range(0, pending.Count),
                 new ParallelOptions
                 {
-                    MaxDegreeOfParallelism = Environment.ProcessorCount,
+                    //mostly waiting on the disk or the network rather than the processor
+                    MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount * 2, 8, 16),
                     //the dialog's Cancel: books already being read finish, the rest aren't started
                     CancellationToken = progress?.Token ?? default,
                 },
@@ -749,7 +763,7 @@ public sealed partial class AppActions
         {
             var path = _recentlyClosedPaths[0];
             _recentlyClosedPaths.RemoveAt(0);
-            if (!ArchiveStorage.Current.Exists(path))
+            if (!await Task.Run(() => ArchiveStorage.Current.Exists(path)))
                 continue;
             await OpenPathsAsync(new List<string> { path });
             return;

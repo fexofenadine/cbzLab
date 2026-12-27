@@ -238,6 +238,49 @@ public sealed partial class AppActions
         ViewModel.StatusText = $"Metadata replaced from clipboard ({values.Count} fields)";
     }
 
+    //frees what in-place saves left behind; the book's contents and any unsaved edits aren't touched
+    public Task CompactAsync() => WhileNotSavingAsync(async () =>
+    {
+        var files = ViewModel.SelectedFiles.Where(f => f.Format == ArchiveFormat.Cbz).ToList();
+        if (files.Count == 0)
+        {
+            ViewModel.StatusText = "Select one or more CBZ files to compact";
+            return false;
+        }
+
+        var progress = new ProgressDialog("Compacting", files.Count);
+        progress.ShowNonBlocking(Owner);
+        long freed = 0;
+        var done = 0;
+        var failures = new List<string>();
+        foreach (var file in files)
+        {
+            if (progress.IsCancelled)
+                break;
+            progress.Report(done + 1, files.Count, file.FileName);
+            try
+            {
+                var path = file.Path;
+                freed += await Task.Run(() => file.ChangedOnDisk()
+                    ? throw new IOException("Changed by another program since it was opened - use Revert first")
+                    : Archive.Compact(path));
+                file.DiskChangedByUs();
+                done++;
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"Could not compact '{file.Path}'", ex);
+                failures.Add($"{file.FileName}: {ex.Message}");
+            }
+        }
+        progress.Complete();
+
+        ViewModel.StatusText = $"Compacted {done} file{(done == 1 ? "" : "s")}, {Math.Max(0, freed) / 1024.0:0.#} KB freed";
+        if (failures.Count > 0)
+            await MessageDialog.ShowAsync(Owner, "Some files could not be compacted", string.Join("\n", failures));
+        return failures.Count == 0;
+    });
+
     public async Task FindReplaceAsync()
     {
         if (ViewModel.OpenFiles.Count == 0)
@@ -297,9 +340,12 @@ public sealed partial class AppActions
             try
             {
                 //checked again at the moment of the move: the preview may be minutes old
-                if (!PathComparison.Same(item.OldPath, item.NewPath) && File.Exists(item.NewPath))
-                    throw new IOException("A file with this name is already there");
-                File.Move(item.OldPath, item.NewPath);
+                await Task.Run(() =>
+                {
+                    if (!PathComparison.Same(item.OldPath, item.NewPath) && File.Exists(item.NewPath))
+                        throw new IOException("A file with this name is already there");
+                    File.Move(item.OldPath, item.NewPath);
+                });
             }
             catch (Exception ex)
             {

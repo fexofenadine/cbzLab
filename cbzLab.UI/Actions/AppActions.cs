@@ -104,6 +104,8 @@ public sealed partial class AppActions
         _autosaveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
         _autosaveTimer.Tick += (_, _) => SnapshotDirtyFiles();
         _autosaveTimer.Start();
+
+        _ = Task.Run(Archive.PruneThumbnails);
     }
 
     //set by a host that can hand over files from other apps (android's "choose any app" picker);
@@ -338,7 +340,7 @@ public sealed partial class AppActions
             //the book's current cover choice, saved or not, so a row scrolled back into view shows the same cover
             var path = file.Path;
             var choice = file.CoverChoice;
-            var cover = await Task.Run(() => ComicFileViewModel.DecodeCover(Archive.ReadCoverBytes(path, choice)));
+            var cover = await Task.Run(() => ComicFileViewModel.DecodeCover(Archive.ReadCoverThumbnail(path, choice)));
             //discarded (and disposed) if the row was released meanwhile
             file.ApplyCover(token, cover);
         }

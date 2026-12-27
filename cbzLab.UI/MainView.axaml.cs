@@ -1121,6 +1121,8 @@ public partial class MainView : UserControl
 
     private async void OnFindReplace(object? sender, RoutedEventArgs e) => await _actions.FindReplaceAsync();
 
+    private async void OnCompact(object? sender, RoutedEventArgs e) => await _actions.CompactAsync();
+
     private async void OnRenameFiles(object? sender, RoutedEventArgs e) => await _actions.RenameFilesAsync();
 
     private void OnUndo(object? sender, RoutedEventArgs e) => _viewModel.Undo();

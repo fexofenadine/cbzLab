@@ -188,8 +188,8 @@ public class SettingsService
 
     //none belongs in a backup: logs/ is diagnostic output, and autosave/ and save-journal/ hold crash-recovery
     //drafts tied to paths on this machine - restored elsewhere they'd prompt about files that
-    //don't exist there
-    private static readonly string[] NotBackedUp = { "logs", "autosave", "save-journal" };
+    //don't exist there. thumbnails/ is a cache that rebuilds itself
+    private static readonly string[] NotBackedUp = { "logs", "autosave", "save-journal", ThumbnailCache.FolderName };
 
     //zips everything under ConfigDir except the folders above - covers preferences,
     //schema_extra.json, recent_values.json, comicvine_cache.json and the user's own themes/

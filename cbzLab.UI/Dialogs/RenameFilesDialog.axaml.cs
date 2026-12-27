@@ -21,6 +21,10 @@ public partial class RenameFilesDialog : DialogBase
     private List<RenameItem> _items = new();
     private RenameChoice? _result;
 
+    //every file already in the books' folders, listed once up front: the preview reruns on each keystroke,
+    //and asking the disk about every book each time froze the dialog on a network share
+    private HashSet<string> _taken = new();
+
     public RenameFilesDialog()
     {
         InitializeComponent();
@@ -34,7 +38,7 @@ public partial class RenameFilesDialog : DialogBase
     {
         var template = TemplateBox.Text ?? "";
         _items = FileNameTemplate.Plan(
-            _files.Select(f => (f.Path, (System.Func<string, string>)f.GetValue)).ToList(), template, File.Exists);
+            _files.Select(f => (f.Path, (System.Func<string, string>)f.GetValue)).ToList(), template, _taken.Contains);
 
         PreviewList.ItemsSource = _items.Select(i => i.Status switch
         {
@@ -57,6 +61,19 @@ public partial class RenameFilesDialog : DialogBase
         RenameButton.IsEnabled = ready > 0;
     }
 
+    //a folder that can't be listed blocks nothing here; the rename itself checks again before each move
+    private static IEnumerable<string> FilesIn(string folder)
+    {
+        try
+        {
+            return Directory.GetFiles(folder);
+        }
+        catch (System.Exception)
+        {
+            return System.Array.Empty<string>();
+        }
+    }
+
     private void OnRename(object? sender, RoutedEventArgs e)
     {
         _result = new RenameChoice(TemplateBox.Text ?? "", _items);
@@ -69,7 +86,10 @@ public partial class RenameFilesDialog : DialogBase
     public static async Task<RenameChoice?> ShowAsync(
         Visual owner, List<ComicFileViewModel> files, string template, bool scopeIsSelection)
     {
-        var dlg = new RenameFilesDialog { _files = files };
+        var folders = files.Where(f => ArchiveStorage.Current.IsFile(f.Path)).Select(f => Path.GetDirectoryName(f.Path) ?? "")
+            .Distinct(PathComparison.Comparer).ToList();
+        var taken = await Task.Run(() => folders.SelectMany(FilesIn).ToHashSet(PathComparison.Comparer));
+        var dlg = new RenameFilesDialog { _files = files, _taken = taken };
         dlg.ScopeText.Text = scopeIsSelection
             ? $"Applies to {files.Count} selected file(s), using the values in the editor (saved or not)."
             : $"Applies to all {files.Count} open file(s) (nothing selected), using the values in the editor (saved or not).";

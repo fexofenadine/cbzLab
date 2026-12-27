@@ -18,12 +18,14 @@ public class ArchiveService
     private readonly SettingsService _settings;
     private readonly SchemaService _schema;
     private readonly LogService _log;
+    private readonly ThumbnailCache _thumbnails;
 
     public ArchiveService(SettingsService settings, SchemaService schema, LogService log)
     {
         _settings = settings;
         _schema = schema;
         _log = log;
+        _thumbnails = new ThumbnailCache(Path.Combine(settings.ConfigDir, ThumbnailCache.FolderName), log);
     }
 
     //---------------------------------------------------------------- reading
@@ -35,28 +37,49 @@ public class ArchiveService
     //A zip is read through its central directory, touching only ComicInfo.xml and the cover rather
     //than streaming every page of the archive; anything that path can't handle (a damaged central
     //directory, say) falls back to the full streaming read, which is also how rar is always read
-    public ArchiveReadResult Read(string path, bool includeCover = true)
+    public ArchiveReadResult Read(string path, bool includeCover = true) => Read(path, includeCover, coverChoice: null);
+
+    private ArchiveReadResult Read(string path, bool includeCover, string? coverChoice) => Open(path, "read",
+        zip => ReadZip(zip, includeCover, coverChoice),
+        (stream, format) => ReadStreaming(stream, includeCover, format, coverChoice));
+
+    /// <summary>
+    /// Opens an archive once and hands it to whichever way of reading suits it: a zip through its central
+    /// directory, and anything else, or a zip that fails that way, from start to end.
+    /// </summary>
+    private T Open<T>(string path, string what, Func<ZipArchive, T> quick, Func<Stream, ArchiveFormat, T> full)
     {
-        var format = SniffFormat(path);
+        using var stream = ArchiveStorage.Current.OpenRead(path);
+        var format = SniffFormat(stream) ?? FormatByName(path);
         if (format == ArchiveFormat.Cbz)
         {
             try
             {
-                return ReadZip(path, includeCover);
+                using var zip = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
+                return quick(zip);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                _log.Warning($"Quick read of '{Path.GetFileName(path)}' failed, reading it in full instead: {ex.Message}");
+                _log.Warning($"Quick {what} of '{Path.GetFileName(path)}' failed, reading it in full instead: {ex.Message}");
+                stream.Position = 0;
             }
         }
-        return ReadStreaming(path, includeCover, format);
+        return full(stream, format);
+    }
+
+    private static IReader StreamingReader(Stream stream) =>
+        ReaderFactory.OpenReader(stream, new ReaderOptions { LeaveStreamOpen = true });
+
+    private bool IsPage(string key)
+    {
+        var name = Path.GetFileName(key.Replace('\\', '/'));
+        return name.Length > 0 && IsImage(name) && !IsJunkEntry(key);
     }
 
     //coverChoice: null takes the FrontCover the archive's own ComicInfo.xml names; otherwise it's the
     //open book's current, maybe unsaved, choice ("" for none), as ComicFileViewModel.CoverChoice gives it
-    internal ArchiveReadResult ReadZip(string path, bool includeCover, string? coverChoice = null)
+    internal ArchiveReadResult ReadZip(ZipArchive zip, bool includeCover, string? coverChoice = null)
     {
-        using var zip = new ZipArchive(ArchiveStorage.Current.OpenRead(path), ZipArchiveMode.Read);
         byte[]? xml = null;
         var images = new List<ZipArchiveEntry>();
         foreach (var entry in zip.Entries)
@@ -97,40 +120,19 @@ public class ArchiveService
     /// </summary>
     public List<string> ListPages(string path)
     {
-        var keys = new List<string>();
-        void Consider(string key)
-        {
-            var name = Path.GetFileName(key.Replace('\\', '/'));
-            if (name.Length > 0 && IsImage(name) && !IsJunkEntry(key))
-                keys.Add(key);
-        }
-
-        if (SniffFormat(path) == ArchiveFormat.Cbz)
-        {
-            try
+        var keys = Open(path, "page list",
+            zip => zip.Entries.Select(e => e.FullName).Where(IsPage).ToList(),
+            (stream, _) =>
             {
-                using var zip = new ZipArchive(ArchiveStorage.Current.OpenRead(path), ZipArchiveMode.Read);
-                foreach (var entry in zip.Entries)
-                    Consider(entry.FullName);
-                keys.Sort(NaturalCompare);
-                return keys;
-            }
-            catch (Exception ex)
-            {
-                _log.Warning($"Quick page list of '{Path.GetFileName(path)}' failed, scanning it in full instead: {ex.Message}");
-                keys.Clear();
-            }
-        }
-
-        using (var stream = ArchiveStorage.Current.OpenRead(path))
-        using (var reader = ReaderFactory.OpenReader(stream))
-        {
-            while (reader.MoveToNextEntry())
-            {
-                if (!reader.Entry.IsDirectory && reader.Entry.Key is { } key)
-                    Consider(key);
-            }
-        }
+                var found = new List<string>();
+                using var reader = StreamingReader(stream);
+                while (reader.MoveToNextEntry())
+                {
+                    if (!reader.Entry.IsDirectory && reader.Entry.Key is { } key && IsPage(key))
+                        found.Add(key);
+                }
+                return found;
+            });
         keys.Sort(NaturalCompare);
         return keys;
     }
@@ -142,45 +144,51 @@ public class ArchiveService
     /// </summary>
     public void ReadPages(string path, Action<string, byte[]> onPage, CancellationToken cancel)
     {
-        if (SniffFormat(path) == ArchiveFormat.Cbz)
+        Queue<string>? keys = null;
+        ReadPages(path, zip =>
         {
-            try
+            if (keys is null)
             {
-                using var zip = new ZipArchive(ArchiveStorage.Current.OpenRead(path), ZipArchiveMode.Read);
-                var entries = zip.Entries
-                    .Where(e => e.Name.Length > 0 && IsImage(e.Name) && !IsJunkEntry(e.FullName))
-                    .ToList();
-                entries.Sort((a, b) => NaturalCompare(a.FullName, b.FullName));
-                foreach (var entry in entries)
+                var pages = zip.Entries.Select(e => e.FullName).Where(IsPage).ToList();
+                pages.Sort(NaturalCompare);
+                keys = new Queue<string>(pages);
+            }
+            return keys.TryDequeue(out var key) ? key : null;
+        }, onPage, cancel);
+    }
+
+    /// <summary>
+    /// As above, but from a zip only the pages <paramref name="next"/> asks for, until it gives null: it is
+    /// asked again after each page, so it can follow what's on screen. A rar can only be read from start to
+    /// end, so there every page is handed over whatever was asked for.
+    /// </summary>
+    public void ReadPages(string path, Func<string?> next, Action<string, byte[]> onPage, CancellationToken cancel) =>
+        ReadPages(path, _ => next(), onPage, cancel);
+
+    private void ReadPages(string path, Func<ZipArchive, string?> next, Action<string, byte[]> onPage, CancellationToken cancel) =>
+        Open(path, "page read",
+            zip =>
+            {
+                Dictionary<string, ZipArchiveEntry>? byKey = null;
+                while (next(zip) is { } key)
                 {
                     cancel.ThrowIfCancellationRequested();
-                    onPage(entry.FullName, ReadAll(entry));
+                    byKey ??= zip.Entries.GroupBy(e => e.FullName).ToDictionary(g => g.Key, g => g.First());
+                    onPage(key, ReadAll(byKey[key]));
                 }
-                return;
-            }
-            catch (OperationCanceledException)
+                return true;
+            },
+            (stream, _) =>
             {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                _log.Warning($"Quick page read of '{Path.GetFileName(path)}' failed, reading it in full instead: {ex.Message}");
-            }
-        }
-
-        using var stream = ArchiveStorage.Current.OpenRead(path);
-        using var reader = ReaderFactory.OpenReader(stream);
-        while (reader.MoveToNextEntry())
-        {
-            cancel.ThrowIfCancellationRequested();
-            var entry = reader.Entry;
-            if (entry.IsDirectory || entry.Key is null)
-                continue;
-            var name = Path.GetFileName(entry.Key.Replace('\\', '/'));
-            if (IsImage(name) && !IsJunkEntry(entry.Key))
-                onPage(entry.Key, ArchiveEntries.ReadCurrent(reader));
-        }
-    }
+                using var reader = StreamingReader(stream);
+                while (reader.MoveToNextEntry())
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    if (!reader.Entry.IsDirectory && reader.Entry.Key is { } key && IsPage(key))
+                        onPage(key, ArchiveEntries.ReadCurrent(reader));
+                }
+                return true;
+            });
 
     private static byte[] ReadAll(ZipArchiveEntry entry)
     {
@@ -188,13 +196,12 @@ public class ArchiveService
         return ArchiveEntries.ReadAll(stream);
     }
 
-    internal ArchiveReadResult ReadStreaming(string path, bool includeCover, ArchiveFormat format, string? coverChoice = null)
+    internal ArchiveReadResult ReadStreaming(Stream stream, bool includeCover, ArchiveFormat format, string? coverChoice = null)
     {
         byte[]? xml = null;
         var imageKeys = new List<string>();
 
-        using (var stream = ArchiveStorage.Current.OpenRead(path))
-        using (var reader = ReaderFactory.OpenReader(stream))
+        using (var reader = StreamingReader(stream))
         {
             while (reader.MoveToNextEntry())
             {
@@ -215,7 +222,7 @@ public class ArchiveService
         var pages = imageKeys.Count;
         byte[]? cover = null;
         if (includeCover && pages > 0)
-            cover = ExtractSingleEntry(path, PickCover(imageKeys, key => key, coverChoice ?? FrontCoverOf(xml)));
+            cover = ExtractSingleEntry(stream, PickCover(imageKeys, key => key, coverChoice ?? FrontCoverOf(xml)));
 
         return new ArchiveReadResult(xml, pages, format, cover);
     }
@@ -261,23 +268,9 @@ public class ArchiveService
     /// <summary>Extracts just the cover bytes, for a file whose metadata is already open.</summary>
     public byte[]? ReadCoverBytes(string path, string? coverChoice = null)
     {
-        //same quick central-directory read as Read(), with the same full-scan fallback
-        var format = SniffFormat(path);
-        if (format == ArchiveFormat.Cbz)
-        {
-            try
-            {
-                return ReadZip(path, includeCover: true, coverChoice).CoverBytes;
-            }
-            catch (Exception ex)
-            {
-                _log.Warning($"Quick cover read of '{Path.GetFileName(path)}' failed, scanning it in full instead: {ex.Message}");
-            }
-        }
-
         try
         {
-            return ReadStreaming(path, includeCover: true, format, coverChoice).CoverBytes;
+            return Read(path, includeCover: true, coverChoice).CoverBytes;
         }
         catch (Exception ex)
         {
@@ -285,6 +278,26 @@ public class ArchiveService
             return null;
         }
     }
+
+    /// <summary>
+    /// The cover at thumbnail size, from the local cache when this version of the file has been shown
+    /// before: scrolling a list back and forth otherwise reads every cover from the archive again.
+    /// </summary>
+    public byte[]? ReadCoverThumbnail(string path, string coverChoice)
+    {
+        var key = _thumbnails.KeyFor(path, coverChoice, _settings.Settings.CoverSource);
+        if (key is not null && _thumbnails.Get(key) is { } cached)
+            return cached;
+
+        var cover = ReadCoverBytes(path, coverChoice);
+        if (cover is null || key is null || ThumbnailCache.Shrink(cover) is not { } small)
+            return cover;
+        _thumbnails.Put(key, small);
+        return small;
+    }
+
+    /// <summary>Drops the least recently made thumbnails once there are too many. Slow; not for the ui thread.</summary>
+    public void PruneThumbnails() => _thumbnails.Prune();
 
     //compares digit runs as numbers so "2.jpg" sorts before "10.jpg". Shared with
     //CombineService - page order must be derived the same way in both places.
@@ -331,12 +344,12 @@ public class ArchiveService
         return start;
     }
 
-    private byte[]? ExtractSingleEntry(string path, string key)
+    private byte[]? ExtractSingleEntry(Stream stream, string key)
     {
         try
         {
-            using var stream = ArchiveStorage.Current.OpenRead(path);
-            using var reader = ReaderFactory.OpenReader(stream);
+            stream.Position = 0;
+            using var reader = StreamingReader(stream);
             while (reader.MoveToNextEntry())
             {
                 if (!reader.Entry.IsDirectory && reader.Entry.Key == key)
@@ -345,7 +358,7 @@ public class ArchiveService
         }
         catch (Exception ex)
         {
-            _log.Warning($"Failed to re-extract cover entry '{key}' from '{path}': {ex.Message}");
+            _log.Warning($"Failed to re-extract cover entry '{key}': {ex.Message}");
         }
         return null;
     }
@@ -355,29 +368,36 @@ public class ArchiveService
     {
         try
         {
-            Span<byte> magic = stackalloc byte[4];
-            using var fs = ArchiveStorage.Current.OpenRead(path);
-            if (fs.Read(magic) >= 4)
-            {
-                if (magic[0] == 0x50 && magic[1] == 0x4B) //"PK" - zip
-                    return ArchiveFormat.Cbz;
-                if (magic[0] == 0x52 && magic[1] == 0x61 && magic[2] == 0x72 && magic[3] == 0x21) //"Rar!"
-                    return ArchiveFormat.Cbr;
-            }
+            using var stream = ArchiveStorage.Current.OpenRead(path);
+            if (SniffFormat(stream) is { } format)
+                return format;
         }
         catch
         {
             //fall through to extension guess
         }
+        return FormatByName(path);
+    }
 
-        var ext = Path.GetExtension(ArchiveStorage.Current.Name(path)).ToLowerInvariant();
-        return ext switch
+    //leaves the stream back at its start
+    private static ArchiveFormat? SniffFormat(Stream stream)
+    {
+        Span<byte> magic = stackalloc byte[4];
+        var read = stream.ReadAtLeast(magic, magic.Length, throwOnEndOfStream: false);
+        stream.Position = 0;
+        return read < magic.Length ? null
+            : magic.StartsWith("PK"u8) ? ArchiveFormat.Cbz
+            : magic.SequenceEqual("Rar!"u8) ? ArchiveFormat.Cbr
+            : null;
+    }
+
+    private static ArchiveFormat FormatByName(string path) =>
+        Path.GetExtension(ArchiveStorage.Current.Name(path)).ToLowerInvariant() switch
         {
             ".cbz" or ".zip" => ArchiveFormat.Cbz,
             ".cbr" or ".rar" => ArchiveFormat.Cbr,
             _ => ArchiveFormat.Unknown,
         };
-    }
 
     /// <summary>
     /// Files an OS left in the archive that are never pages, even with an image extension: macOS's
@@ -433,36 +453,22 @@ public class ArchiveService
             && PathComparison.Same(Path.GetFullPath(sourcePath), Path.GetFullPath(destPath))
             && ZipTailSave.TrySave(destPath, xml, SaveJournalDir, _log))
             return;
+        RebuildCbz(sourcePath, destPath, xml);
+    }
 
+    private void RebuildCbz(string sourcePath, string destPath, byte[] xml)
+    {
         var tempPath = ArchiveEntries.TempFor(destPath);
         try
         {
-            using (var srcStream = ArchiveStorage.Current.OpenRead(sourcePath))
-            using (var reader = ReaderFactory.OpenReader(srcStream))
-            using (var outStream = File.Create(tempPath))
-            using (var zip = new ZipArchive(outStream, ZipArchiveMode.Create))
+            using (var source = ArchiveStorage.Current.OpenRead(sourcePath))
+            using (var output = File.Create(tempPath))
             {
-                while (reader.MoveToNextEntry())
+                if (!ZipTailSave.TryRebuild(source, output, xml, DateTime.Now))
                 {
-                    var entry = reader.Entry;
-                    if (entry.IsDirectory || entry.Key is null)
-                        continue;
-
-                    var key = entry.Key.Replace('\\', '/');
-                    if (ArchiveEntries.IsComicInfo(key))
-                        continue;
-
-                    //images are already compressed; don't waste time deflating them
-                    var level = IsImage(key) ? CompressionLevel.NoCompression : CompressionLevel.Optimal;
-                    var newEntry = zip.CreateEntry(key, level);
-                    using var es = reader.OpenEntryStream();
-                    using var ns = newEntry.Open();
-                    es.CopyTo(ns);
+                    source.Position = 0;
+                    Repack(source, output, xml);
                 }
-
-                var xmlEntry = zip.CreateEntry(ComicInfoName, CompressionLevel.Optimal);
-                using var xs = xmlEntry.Open();
-                xs.Write(xml, 0, xml.Length);
             }
 
             ArchiveStorage.Current.Replace(destPath, tempPath);
@@ -471,6 +477,48 @@ public class ArchiveService
         {
             ArchiveEntries.TryDelete(tempPath, _log);
         }
+    }
+
+    //unpacks and packs every entry again: for a rar, or a zip too unusual to copy across as it is
+    private void Repack(Stream source, Stream output, byte[] xml)
+    {
+        using var reader = ReaderFactory.OpenReader(source);
+        using var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
+        while (reader.MoveToNextEntry())
+        {
+            var entry = reader.Entry;
+            if (entry.IsDirectory || entry.Key is null)
+                continue;
+
+            var key = entry.Key.Replace('\\', '/');
+            if (ArchiveEntries.IsComicInfo(key))
+                continue;
+
+            //images are already compressed; don't waste time deflating them
+            var level = IsImage(key) ? CompressionLevel.NoCompression : CompressionLevel.Optimal;
+            var newEntry = zip.CreateEntry(key, level);
+            using var es = reader.OpenEntryStream();
+            using var ns = newEntry.Open();
+            es.CopyTo(ns);
+        }
+
+        var xmlEntry = zip.CreateEntry(ComicInfoName, CompressionLevel.Optimal);
+        using var xs = xmlEntry.Open();
+        xs.Write(xml, 0, xml.Length);
+    }
+
+    /// <summary>
+    /// Rewrites a cbz without anything its directory doesn't list, such as the ComicInfo.bak an in-place
+    /// save can leave behind. The number of bytes that freed.
+    /// </summary>
+    public long Compact(string path)
+    {
+        var before = ArchiveStorage.Current.Length(path) ?? 0;
+        var xml = Read(path, includeCover: false).ComicInfoXml;
+        if (xml is null)
+            return 0;
+        RebuildCbz(path, path, xml);
+        return before - (ArchiveStorage.Current.Length(path) ?? before);
     }
 
     //same archive: update in place via the tool. otherwise: full extract + repack

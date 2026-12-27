@@ -9,44 +9,45 @@ namespace cbzLab.ViewModels;
 /// </summary>
 public class ComicFileViewModel : ViewModelBase
 {
-    public string Path { get; private set; }
-    public string FileName => ArchiveStorage.Current.Name(Path);
-
-    //read straight from disk on each access rather than cached, so a save (which rewrites
-    //the archive) is reflected immediately without needing its own invalidation path
-    public string FileSizeDisplay
+    private string _path = "";
+    public string Path
     {
-        get
+        get => _path;
+        private set
         {
-            try
-            {
-                var bytes = ArchiveStorage.Current.Length(Path) ?? 0;
-                return bytes switch
-                {
-                    < 1024 => $"{bytes} B",
-                    < 1024 * 1024 => $"{bytes / 1024.0:0.#} KB",
-                    _ => $"{bytes / (1024.0 * 1024):0.#} MB",
-                };
-            }
-            catch
-            {
-                return "";
-            }
+            _path = value;
+            _fileName = null;
         }
     }
 
-    public string ModifiedDisplay
+    //kept, because on android the name is a query to another app, and sorting and filtering ask for it a lot
+    private string? _fileName;
+    public string FileName => _fileName ??= ArchiveStorage.Current.Name(Path);
+
+    //as of the last read or write here. asked for by the grid on the ui thread, so never read from disk
+    //there if it can be helped: on a share that's gone quiet that would freeze the window
+    public string FileSizeDisplay => Disk.Length switch
     {
-        get
+        null => "",
+        < 1024 => $"{Disk.Length} B",
+        < 1024 * 1024 => $"{Disk.Length / 1024.0:0.#} KB",
+        _ => $"{Disk.Length / (1024.0 * 1024):0.#} MB",
+    };
+
+    public string ModifiedDisplay => Disk.Modified?.ToString("g") ?? "";
+
+    private (long? Length, DateTime? Modified)? _disk;
+    private (long? Length, DateTime? Modified) Disk => _disk ??= ReadDisk(Path);
+
+    private static (long? Length, DateTime? Modified) ReadDisk(string path)
+    {
+        try
         {
-            try
-            {
-                return ArchiveStorage.Current.Modified(Path)?.ToString("g") ?? "";
-            }
-            catch
-            {
-                return "";
-            }
+            return ArchiveStorage.Current.Stat(path);
+        }
+        catch
+        {
+            return (null, null);
         }
     }
 
@@ -306,24 +307,17 @@ public class ComicFileViewModel : ViewModelBase
     //silently replaced. null where the storage can't say (android documents)
     public (long Length, DateTime Modified)? DiskStamp { get; private set; }
 
-    public void RecordDiskStamp() => DiskStamp = ReadDiskStamp(Path);
+    public void RecordDiskStamp()
+    {
+        _disk = ReadDisk(Path);
+        DiskStamp = StampOf(Disk);
+    }
 
     //true only when both stamps are known and differ: a file that can't be checked isn't reported
-    public bool ChangedOnDisk() => DiskStamp is { } then && ReadDiskStamp(Path) is { } now && now != then;
+    public bool ChangedOnDisk() => DiskStamp is { } then && StampOf(ReadDisk(Path)) is { } now && now != then;
 
-    private static (long, DateTime)? ReadDiskStamp(string path)
-    {
-        try
-        {
-            var length = ArchiveStorage.Current.Length(path);
-            var modified = ArchiveStorage.Current.Modified(path);
-            return length is null || modified is null ? null : (length.Value, modified.Value);
-        }
-        catch
-        {
-            return null;
-        }
-    }
+    private static (long, DateTime)? StampOf((long? Length, DateTime? Modified) disk) =>
+        disk is ({ } length, { } modified) ? (length, modified) : null;
 
     //written is what BuildWriteValues gave the save: anything typed while the save was running isn't in
     //it, and so stays an unsaved edit
@@ -341,10 +335,14 @@ public class ComicFileViewModel : ViewModelBase
         }
         if (newFormat is not null)
             Format = newFormat.Value;
-        RecordDiskStamp();
         RecomputeDirty();
+        DiskChangedByUs();
+    }
 
-        //a save rewrites the archive on disk, so both always change
+    /// <summary>This app rewrote the file: takes its new size and write time as the ones it should have.</summary>
+    public void DiskChangedByUs()
+    {
+        RecordDiskStamp();
         OnPropertyChanged(nameof(FileSizeDisplay));
         OnPropertyChanged(nameof(ModifiedDisplay));
     }

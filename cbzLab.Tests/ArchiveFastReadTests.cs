@@ -45,8 +45,8 @@ public class ArchiveFastReadTests : IDisposable
             var path = Zip($"{shape}-{level}.cbz", level, entries);
             var archive = Archive();
 
-            var quick = archive.ReadZip(path, includeCover: true);
-            var full = archive.ReadStreaming(path, includeCover: true, ArchiveFormat.Cbz);
+            var quick = ReadZip(archive, path);
+            var full = ReadStreaming(archive, path);
 
             Assert.Equal(full.ImagePageCount, quick.ImagePageCount);
             Assert.Equal(full.ComicInfoXml, quick.ComicInfoXml);
@@ -79,11 +79,23 @@ public class ArchiveFastReadTests : IDisposable
         File.WriteAllBytes(path, bytes);
         var archive = Archive();
 
-        Assert.ThrowsAny<Exception>(() => archive.ReadZip(path, includeCover: true));
+        Assert.ThrowsAny<Exception>(() => ReadZip(archive, path));
         var result = archive.Read(path);
 
         Assert.Equal(2, result.ImagePageCount);
         Assert.Equal("Survivor", ComicInfoXml.Parse(result.ComicInfoXml)["Series"]);
         Assert.Equal("one", Encoding.UTF8.GetString(result.CoverBytes!));
+    }
+
+    private static ArchiveReadResult ReadZip(ArchiveService archive, string path)
+    {
+        using var zip = System.IO.Compression.ZipFile.OpenRead(path);
+        return archive.ReadZip(zip, includeCover: true);
+    }
+
+    private static ArchiveReadResult ReadStreaming(ArchiveService archive, string path)
+    {
+        using var stream = File.OpenRead(path);
+        return archive.ReadStreaming(stream, includeCover: true, ArchiveFormat.Cbz);
     }
 }

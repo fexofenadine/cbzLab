@@ -157,13 +157,6 @@ public class CombineService
             using (var outStream = File.Create(tempPath))
             using (var zip = new ZipArchive(outStream, ZipArchiveMode.Create))
             {
-                if (xml is not null)
-                {
-                    var xmlEntry = zip.CreateEntry(ArchiveEntries.ComicInfoName, CompressionLevel.Optimal);
-                    using var xmlStream = xmlEntry.Open();
-                    xmlStream.Write(xml, 0, xml.Length);
-                }
-
                 var index = naming.StartIndex;
                 foreach (var page in books.SelectMany(book => book))
                 {
@@ -177,6 +170,14 @@ public class CombineService
                     using (var target = entry.Open())
                         source.CopyTo(target);
                     index++;
+                }
+
+                //last, where the next save can replace it without touching the pages (see ZipTailSave)
+                if (xml is not null)
+                {
+                    var xmlEntry = zip.CreateEntry(ArchiveEntries.ComicInfoName, CompressionLevel.Optimal);
+                    using var xmlStream = xmlEntry.Open();
+                    xmlStream.Write(xml, 0, xml.Length);
                 }
             }
 

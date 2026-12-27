@@ -27,6 +27,16 @@
 - **Combine and Trim refuse to write over a book that's open.**
 - **An update's installer no longer starts twice** when closing with unsaved changes.
 - **Android: a save the system kills part-way is put right on the next start.**
+- **Quick saves for nearly every CBZ.** Saving only metadata now writes a few KB even when another program
+  put ComicInfo.xml somewhere other than the end of the book, instead of rewriting the whole file the
+  first time. The old copy stays inside the archive as an unlisted ComicInfo.bak, which readers ignore;
+  **Tools > Compact Archive** removes it.
+- **Full rebuilds copy pages as they are** instead of unpacking and packing each one, and Combine writes
+  its metadata last, so the next save of the joined book is quick.
+- **Easier on network shares.** Books are opened once rather than twice to read them, cover thumbnails are
+  kept on this computer between runs, and the page strip only reads the pages you scroll to.
+- **Fewer freezes.** Rename's preview, Open Recent and the grid's Size and Modified columns no longer wait
+  on the disk. Open Recent keeps an entry whose drive or share is only offline.
 
 ### 3.4.0 - 20/12/2026
 

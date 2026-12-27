@@ -20,6 +20,9 @@ public interface IArchiveStorage
 
     DateTime? Modified(string id);
 
+    //both at once, for storages where each is its own trip to a server
+    (long? Length, DateTime? Modified) Stat(string id) => (Length(id), Modified(id));
+
     //makes the contents of a finished temp file the new contents of the archive; a document has
     //no atomic swap, so an implementation keeps a backup and restores it if the write fails
     void Replace(string id, string tempFile);
@@ -35,7 +38,8 @@ public sealed class FileArchiveStorage : IArchiveStorage
 {
     public bool IsFile(string id) => true;
 
-    public Stream OpenRead(string id) => File.OpenRead(id);
+    //a bigger buffer than the default 4 KB: on a network share every refill is a round trip
+    public Stream OpenRead(string id) => new FileStream(id, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16);
 
     public bool Exists(string id) => File.Exists(id);
 
@@ -44,6 +48,12 @@ public sealed class FileArchiveStorage : IArchiveStorage
     public long? Length(string id) => new FileInfo(id).Length;
 
     public DateTime? Modified(string id) => new FileInfo(id).LastWriteTime;
+
+    public (long? Length, DateTime? Modified) Stat(string id)
+    {
+        var info = new FileInfo(id);
+        return (info.Length, info.LastWriteTime);
+    }
 
     public void Replace(string id, string tempFile) => FileRetry.WhileInUse(() =>
     {

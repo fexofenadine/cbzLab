@@ -39,6 +39,9 @@ public class PageThumb : ViewModelBase
     }
     private Bitmap? _thumb;
 
+    //asked for once: a page that won't decode isn't read again each time it scrolls past
+    public bool WasRead { get; set; }
+
     public bool IsCover
     {
         get => _isCover;
@@ -53,8 +56,9 @@ public class PageThumb : ViewModelBase
 
 /// <summary>
 /// The open book's pages as thumbnails, read-only, for checking them and choosing the cover. Pages
-/// load only while the strip is shown, in one pass over the archive, and a book switched away from
-/// stops loading at once: over a network share each page is a real read.
+/// load only while the strip is shown and only as they scroll into view (a rar, which can't be read out
+/// of order, loads in one pass), and a book switched away from stops loading at once: over a network
+/// share each page is a real read.
 /// </summary>
 public partial class PageStrip : UserControl
 {
@@ -63,6 +67,11 @@ public partial class PageStrip : UserControl
     private CancellationTokenSource? _loading;
     private readonly ObservableCollection<PageThumb> _pages = new();
 
+    //pages on screen whose thumbnails haven't been read yet, by key. the reading thread takes from it
+    //while scrolling adds and removes, so it's locked
+    private readonly Dictionary<string, PageThumb> _wanted = new(StringComparer.Ordinal);
+    private bool _reading;
+
     /// <summary>The user chose a page as the cover (its 0-based index), or null to go back to the default.</summary>
     public event Action<ComicFileViewModel, int?>? CoverChosen;
 
@@ -70,6 +79,30 @@ public partial class PageStrip : UserControl
     {
         InitializeComponent();
         PageList.ItemsSource = _pages;
+        PageList.ContainerPrepared += (_, e) => Want(e.Index);
+        PageList.ContainerClearing += (_, e) =>
+        {
+            if (e.Container.DataContext is PageThumb page)
+                lock (_wanted)
+                    _wanted.Remove(page.Key);
+        };
+    }
+
+    private void Want(int index)
+    {
+        if (index < 0 || index >= _pages.Count || _pages[index].WasRead)
+            return;
+        lock (_wanted)
+            _wanted[_pages[index].Key] = _pages[index];
+        if (!_reading && _file is not null && _archive is not null && _loading is not null)
+            _ = ReadWantedAsync(_file.Path, _archive, _loading.Token);
+    }
+
+    //the leftmost page still wanted
+    private string? NextWanted()
+    {
+        lock (_wanted)
+            return _wanted.Values.MinBy(p => p.Index)?.Key;
     }
 
     public void Attach(ArchiveService archive) => _archive = archive;
@@ -99,6 +132,9 @@ public partial class PageStrip : UserControl
         if (_file is not null)
             _file.PropertyChanged -= OnFilePropertyChanged;
         _file = null;
+        _reading = false;
+        lock (_wanted)
+            _wanted.Clear();
         foreach (var page in _pages)
         {
             page.Thumb?.Dispose();
@@ -119,34 +155,11 @@ public partial class PageStrip : UserControl
             if (cancel.IsCancellationRequested)
                 return;
 
-            var byKey = new Dictionary<string, PageThumb>(StringComparer.Ordinal);
+            //adding them puts the first few on screen, which is what starts them being read
             for (var i = 0; i < keys.Count; i++)
-            {
-                var page = new PageThumb(i, keys[i]);
-                byKey[keys[i]] = page;
-                _pages.Add(page);
-            }
+                _pages.Add(new PageThumb(i, keys[i]));
             MarkCover();
             StatusText.Text = keys.Count == 0 ? "No pages found" : $"{keys.Count} pages";
-            if (keys.Count == 0)
-                return;
-
-            await Task.Run(() => archive.ReadPages(path, (key, bytes) =>
-            {
-                if (!byKey.TryGetValue(key, out var page))
-                    return;
-                var thumb = Decode(bytes);
-                Dispatcher.UIThread.Post(() =>
-                {
-                    //a book switched away from meanwhile: its pages are gone from the strip
-                    if (cancel.IsCancellationRequested || page.Thumb is not null)
-                    {
-                        thumb?.Dispose();
-                        return;
-                    }
-                    page.Thumb = thumb;
-                });
-            }, cancel), cancel);
         }
         catch (OperationCanceledException)
         {
@@ -155,6 +168,63 @@ public partial class PageStrip : UserControl
         {
             if (!cancel.IsCancellationRequested)
                 StatusText.Text = $"Couldn't read the pages: {ex.Message}";
+        }
+    }
+
+    private async Task ReadWantedAsync(string path, ArchiveService archive, CancellationToken cancel)
+    {
+        _reading = true;
+        //let the rest of what just came on screen be asked for first
+        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+        if (cancel.IsCancellationRequested)
+            return;
+
+        //the archive is only held open while there are pages to read, so a save isn't kept waiting
+        var byKey = _pages.ToDictionary(p => p.Key, StringComparer.Ordinal);
+        try
+        {
+            while (NextWanted() is not null)
+            {
+                await Task.Run(() => archive.ReadPages(path, NextWanted, (key, bytes) =>
+                {
+                    lock (_wanted)
+                        _wanted.Remove(key);
+                    if (!byKey.TryGetValue(key, out var page) || page.WasRead)
+                        return;
+                    page.WasRead = true;
+                    var thumb = Decode(bytes);
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        //a book switched away from meanwhile: its pages are gone from the strip
+                        if (cancel.IsCancellationRequested)
+                            thumb?.Dispose();
+                        else
+                            page.Thumb = thumb;
+                    });
+                }, cancel), cancel);
+                //anything the archive didn't hand over isn't going to come by asking again
+                lock (_wanted)
+                    foreach (var key in _wanted.Where(w => w.Value.WasRead).Select(w => w.Key).ToList())
+                        _wanted.Remove(key);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            if (!cancel.IsCancellationRequested)
+            {
+                StatusText.Text = $"Couldn't read the pages: {ex.Message}";
+                lock (_wanted)
+                    _wanted.Clear();
+            }
+        }
+        finally
+        {
+            //a newer book has its own reader, and its own say over this
+            if (!cancel.IsCancellationRequested)
+                _reading = false;
         }
     }
 

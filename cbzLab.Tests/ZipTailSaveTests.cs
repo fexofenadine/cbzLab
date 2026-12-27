@@ -115,13 +115,76 @@ public class ZipTailSaveTests : IDisposable
         AssertSavedCorrectly(path, pages);
     }
 
-    [Fact]
-    public void Refuses_when_ComicInfo_is_not_the_last_entry()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Moves_an_earlier_ComicInfo_to_the_end_without_touching_the_pages(bool seekable)
     {
-        var path = MakeBook("c.cbz", new[] { "ComicInfo.xml", "1.jpg", "2.jpg" });
+        var pages = new[] { "1.jpg", "2.jpg" };
+        var path = MakeBook("c.cbz", new[] { "1.jpg", "sub/ComicInfo.xml", "2.jpg" }, seekable, comment: "kept");
+        var length = new FileInfo(path).Length;
+
+        Assert.True(ZipTailSave.TrySave(path, NewXml, Journal, _log));
+
+        var entries = ReadAll(path);
+        Assert.Equal(NewXml, entries["ComicInfo.xml"]);
+        foreach (var p in pages)
+            Assert.Equal(Page(int.Parse(Path.GetFileNameWithoutExtension(p))), entries[p]);
+        Assert.Equal(3, entries.Count);
+        //a reader that walks the entries finds the old one too, but not as a second ComicInfo.xml
+        Assert.Equal(new[] { "1.jpg", "sub/ComicInfo.bak", "2.jpg", "ComicInfo.xml" }, ReadWithSharpCompress(path));
+
+        //the next save replaces the new one, so what's left behind never adds up
+        var once = new FileInfo(path).Length;
+        Assert.True(ZipTailSave.TrySave(path, NewXml, Journal, _log));
+        Assert.Equal(once, new FileInfo(path).Length);
+        Assert.InRange(once - length, 0, 1000);
+        Assert.Empty(Directory.GetFiles(Journal));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Recover_undoes_a_save_that_moved_an_earlier_ComicInfo(bool renamed)
+    {
+        var path = MakeBook("r.cbz", new[] { "ComicInfo.xml", "1.jpg", "2.jpg" });
         var before = File.ReadAllBytes(path);
-        Assert.False(ZipTailSave.TrySave(path, NewXml, Journal, _log));
+        ZipTailSave.TailPlan plan;
+        using (var s = File.OpenRead(path))
+            plan = ZipTailSave.Plan(s, NewXml, DateTime.Now)!;
+        Assert.Equal("xml", Encoding.ASCII.GetString(before, (int)plan.OrphanAt, 3));
+        ZipTailSave.WriteJournal(path, plan, before[(int)plan.Cut..], Journal, Encoding.ASCII.GetBytes("xml"));
+        using (var f = File.OpenWrite(path))
+        {
+            f.SetLength(plan.Cut);
+            f.Position = plan.Cut;
+            f.Write(plan.NewTail);
+            f.Position = plan.OrphanAt;
+            if (renamed)
+                f.Write(Encoding.ASCII.GetBytes("bak"));
+        }
+
+        Assert.Single(ZipTailSave.Recover(Journal, _log));
         Assert.Equal(before, File.ReadAllBytes(path));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_rebuild_copies_pages_as_they_are_and_drops_what_was_left_behind(bool seekable)
+    {
+        var pages = new[] { "1.jpg", "2.jpg", "3.jpg" };
+        var path = MakeBook("s.cbz", new[] { "ComicInfo.xml", "1.jpg", "2.jpg", "3.jpg" }, seekable, comment: "kept");
+        Assert.True(ZipTailSave.TrySave(path, Encoding.UTF8.GetBytes("<ComicInfo/>"), Journal, _log));
+
+        using var source = File.OpenRead(path);
+        var copy = Path.Combine(_dir, "copy.cbz");
+        using (var output = File.Create(copy))
+            Assert.True(ZipTailSave.TryRebuild(source, output, NewXml, DateTime.Now));
+
+        AssertSavedCorrectly(copy, pages);
+        using var zip = ZipFile.OpenRead(copy);
+        Assert.Equal("kept", zip.Comment);
     }
 
     [Fact]
