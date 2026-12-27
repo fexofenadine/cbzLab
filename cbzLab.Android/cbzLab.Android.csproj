@@ -21,8 +21,8 @@
     <AndroidUseAapt2>true</AndroidUseAapt2>
   </PropertyGroup>
 
-  <!--release builds: the release workflow builds one apk per abi with -p:ApkAbis=android-arm64 (or
-      android-arm, android-x64); left unset it's one apk holding all three. signing comes from the
+  <!--release builds: one apk for every kind of device, which is what the release workflow publishes.
+      -p:ApkAbis=android-x64 (or android-arm64, android-arm) builds for just one, which is quicker. signing comes from the
       command line, never from this file. RuntimeIdentifiers itself can't be passed on the command line,
       since it would reach the plain net10.0 libraries this project references.
       r8 shrinks the java side (classes.dex)-->

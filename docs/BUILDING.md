@@ -147,7 +147,7 @@ adb install -r cbzLab.Android/bin/Debug/net10.0-android/io.github.fexofenadine.c
 ```
 
 A release build adds the signing key (never kept in the repository; the release workflow reads
-it from repository secrets) and produces one APK for arm64, arm and x64:
+it from repository secrets) and produces one APK that runs on arm64, arm and x64:
 
 ```powershell
 $env:KS_PASS = "<store password>"

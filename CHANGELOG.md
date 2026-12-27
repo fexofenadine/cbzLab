@@ -7,6 +7,12 @@
 
 ## cbzLab (Avalonia)
 
+### Unreleased
+
+- **Fewer files to choose from in a release.** Android has one APK that runs on every device, in place of three.
+  The debug builds and the zipped copies of the Windows and Linux programs are gone. Versions before 2.0.10 can
+  only update from those copies, so they need the new version downloading by hand.
+
 ### 3.5.0 - 27/12/2026
 
 - **Edits made during a save are no longer lost.** Anything typed while a slow save was running was

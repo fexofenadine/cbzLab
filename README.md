@@ -50,8 +50,8 @@ rebuilt automatically from these same files whenever they change:
   (just the .NET 10 SDK - no Visual Studio or platform-specific workload needed).
 - **[User guide](https://fexofenadine.github.io/cbzLab/guide.html)** - opening files,
   the editor, batch editing, grid view, saving, ComicVine lookup, settings and themes.
-- **Android** - the same editor for phones and tablets; install the `-android-arm64.apk` from the
-  releases page (`-android-arm.apk` on an older 32-bit phone, `-android-x64.apk` on an x86 device). The [user guide](https://fexofenadine.github.io/cbzLab/guide.html) has a section on
+- **Android** - the same editor for phones and tablets; install the `-android.apk` from the
+  releases page. The [user guide](https://fexofenadine.github.io/cbzLab/guide.html) has a section on
   how it differs from the desktop app.
 - **[Changelog](https://fexofenadine.github.io/cbzLab/changelog.html)** - version
   history, back to the first Windows-only releases.
@@ -67,7 +67,7 @@ rebuilt automatically from these same files whenever they change:
   sudo apt update && sudo apt install cbzlab
   ```
 - **Other Linux:** the `.AppImage` or the plain `linux-x64` program from the release, after `chmod +x`.
-- **Android:** the `-android-arm64.apk` from the release.
+- **Android:** the `-android.apk` from the release.
 
 Or build from source:
 

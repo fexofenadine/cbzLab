@@ -95,27 +95,6 @@ jobs:
           sudo apt-get install -y -qq squashfs-tools
           packaging/linux/build_packages.sh publish/linux-x64 "${{ steps.version.outputs.version }}" packages
 
-      #a separate, optional download for anyone who actually needs to debug a
-      #crash - the executable plus cbzLab.pdb and cbzLab.Core.pdb, zipped together, per platform.
-      - name: Package Windows debug build (exe + pdb)
-        run: |
-          cd publish/win-x64
-          zip -r "../../cbzLab-${{ steps.version.outputs.version }}-win-x64-debug.zip" .
-
-      - name: Package Linux debug build (binary + pdb)
-        run: |
-          cd publish/linux-x64
-          zip -r "../../cbzLab-${{ steps.version.outputs.version }}-linux-x64-debug.zip" .
-
-      #for the in-app updater in installs older than 2.0.10, which only knows to look for a
-      #"-win-x64.zip" or "-linux-x64.tar.gz" asset and expects the executable at the archive's
-      #root. Executable only, no pdb - same contents as the bare download, just wrapped. Newer
-      #installs prefer the bare executable and only fall back to these.
-      - name: Package updater archives for older installs
-        run: |
-          zip -j "cbzLab-${{ steps.version.outputs.version }}-win-x64.zip" publish/win-x64/cbzLab.exe
-          tar -czf "cbzLab-${{ steps.version.outputs.version }}-linux-x64.tar.gz" -C publish/linux-x64 cbzLab
-
       #pulls out just this version's own section (between its "### x.y.z - date"
       #heading and the next one) so the release notes carry the actual human-written
       #changelog entry, not just the auto-generated merged-PR list below. Matches on
@@ -133,15 +112,16 @@ jobs:
             echo "::warning::No CHANGELOG.md section found for $VERSION - release notes will only have the auto-generated PR list."
           fi
 
-      #this many assets is enough to make "which one do I want?" a fair question
       - name: Add a download guide to the release notes
         run: |
           VERSION="${{ steps.version.outputs.version }}"
           {
-            echo "**Downloads:** \`cbzLab-$VERSION-win-x64.exe\` for Windows. For Linux, \`cbzlab_${VERSION}_amd64.deb\` for Debian, Ubuntu and Mint"
-            echo "(or [add the APT repository](https://fexofenadine.github.io/apt/) and it stays up to date), \`cbzLab-$VERSION-x86_64.AppImage\` for any distribution, or the plain \`cbzLab-$VERSION-linux-x64\` program"
-            echo "(run \`chmod +x\` on either of those two first). For Android, \`cbzLab-$VERSION-android-arm64.apk\` for most phones, \`cbzLab-$VERSION-android-arm.apk\` for older 32-bit phones, or \`cbzLab-$VERSION-android-x64.apk\` for x86 devices such as emulators and some Chromebooks (all three added by the android job a few minutes after the rest). The \`-debug.zip\` files add debug symbols for crash reports;"
-            echo "the \`.zip\`/\`.tar.gz\` files are for the in-app updater in older versions."
+            echo "**Downloads**"
+            echo
+            echo "- **Windows:** \`cbzLab-$VERSION-win-x64.exe\`"
+            echo "- **Debian, Ubuntu and Mint:** \`cbzlab_${VERSION}_amd64.deb\`, or [add the APT repository](https://fexofenadine.github.io/apt/) and it stays up to date"
+            echo "- **Other Linux:** \`cbzLab-$VERSION-x86_64.AppImage\`, or the plain \`cbzLab-$VERSION-linux-x64\` program (run \`chmod +x\` on either first)"
+            echo "- **Android:** \`cbzLab-$VERSION-android.apk\`, added a few minutes after the rest"
             echo
             cat changelog-notes.md
           } > release-notes.md
@@ -158,10 +138,6 @@ jobs:
             "cbzLab-${{ steps.version.outputs.version }}-win-x64.exe" \
             "cbzLab-${{ steps.version.outputs.version }}-linux-x64" \
             packages/*.deb packages/*.AppImage \
-            "cbzLab-${{ steps.version.outputs.version }}-win-x64-debug.zip" \
-            "cbzLab-${{ steps.version.outputs.version }}-linux-x64-debug.zip" \
-            "cbzLab-${{ steps.version.outputs.version }}-win-x64.zip" \
-            "cbzLab-${{ steps.version.outputs.version }}-linux-x64.tar.gz" \
             --title "cbzLab ${{ steps.version.outputs.version }}" \
             --notes "$(cat release-notes.md)" \
             --generate-notes
@@ -228,28 +204,22 @@ jobs:
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/cbzlab-release.keystore"
           VERSION="${GITHUB_REF_NAME#v}"
-          #one apk per abi, same version and key: arm64 (nearly every phone), 32-bit arm (older phones)
-          #and x64 (emulators, some chromebooks). a universal apk would carry all three at once
-          publish() {
-            dotnet publish cbzLab.Android/cbzLab.Android.csproj -c Release \
-              -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME" \
-              -p:AndroidKeyStore=true \
-              -p:AndroidSigningKeyStore="$RUNNER_TEMP/cbzlab-release.keystore" \
-              -p:AndroidSigningKeyAlias="$ANDROID_KEY_ALIAS" \
-              -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASSWORD \
-              -p:AndroidSigningKeyPass=env:ANDROID_KEY_PASSWORD \
-              "$@"
-          }
-          for abi in arm64 arm x64; do
-            publish -p:ApkAbis=android-$abi -o publish/android-$abi
-            cp publish/android-$abi/io.github.fexofenadine.cbzlab-Signed.apk "cbzLab-$VERSION-android-$abi.apk"
-          done
+          #one universal apk, which runs on every kind of device: arm64, 32-bit arm and x64
+          dotnet publish cbzLab.Android/cbzLab.Android.csproj -c Release \
+            -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME" \
+            -p:AndroidKeyStore=true \
+            -p:AndroidSigningKeyStore="$RUNNER_TEMP/cbzlab-release.keystore" \
+            -p:AndroidSigningKeyAlias="$ANDROID_KEY_ALIAS" \
+            -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASSWORD \
+            -p:AndroidSigningKeyPass=env:ANDROID_KEY_PASSWORD \
+            -o publish/android
+          cp publish/android/io.github.fexofenadine.cbzlab-Signed.apk "cbzLab-$VERSION-android.apk"
           rm -f "$RUNNER_TEMP/cbzlab-release.keystore"
 
-      - name: Attach the APKs to the release
+      - name: Attach the APK to the release
         if: steps.signing.outputs.available == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          gh release upload "${{ github.ref_name }}" cbzLab-$VERSION-android-*.apk --clobber
+          gh release upload "${{ github.ref_name }}" "cbzLab-$VERSION-android.apk" --clobber

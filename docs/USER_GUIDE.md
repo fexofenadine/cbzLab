@@ -388,12 +388,10 @@ beginning with `_` are treated as comments.
 
 The same editor, on a phone or tablet. It's built from the same code as the desktop app, so
 the fields, validation, batch editing, ComicVine lookup, Combine Archives and Trim Branding
-Footers all behave the same way. Install `cbzLab-<version>-android-arm64.apk` from the
+Footers all behave the same way. Install `cbzLab-<version>-android.apk` from the
 [releases page](https://github.com/fexofenadine/cbzLab/releases) (Android 8 or later; you may
-need to allow installing apps from your browser or file manager the first time). That one suits
-nearly every phone made since about 2017. Older 32-bit phones need `cbzLab-<version>-android-arm.apk`
-instead, and x86 devices such as emulators and some Chromebooks `cbzLab-<version>-android-x64.apk`.
-If you pick the wrong one, Android says the app isn't compatible and nothing is installed.
+need to allow installing apps from your browser or file manager the first time). It runs on every
+kind of phone and tablet, and on x86 devices such as some Chromebooks.
 
 **How it looks.** Since 2.5.0 the Android app has a layout of its own, in Google's Material
 Design: a list of your books with an **app bar** along the top (search, sort, and **⋮** for the

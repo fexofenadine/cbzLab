@@ -315,9 +315,8 @@ Done since this list was first written:
 2. Add four repository secrets: `ANDROID_KEYSTORE_BASE64` (the keystore, base64),
    `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` and `ANDROID_KEY_ALIAS` (`cbzlab`).
 3. A version bump pushed to master tags and releases as before; the `android` job then builds,
-   signs and attaches one APK per ABI: `cbzLab-<version>-android-arm64.apk`, `-android-arm.apk` and
-   `-android-x64.apk` (about 17-18 MB each since 3.1.0, with R8 shrinking the Java side). The
-   universal APK (all three in one, about 48 MB) was dropped in 3.1.0. For a version already
+   signs and attaches one universal APK, `cbzLab-<version>-android.apk` (about 47 MB). Releases
+   3.1.0 to 3.5.0 had one APK per ABI instead. For a version already
    released, re-run the workflow for its tag.
 
 ## Testing
