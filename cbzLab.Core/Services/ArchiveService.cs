@@ -442,12 +442,13 @@ public class ArchiveService
     }
 
     //unpacks and packs every entry again: for a rar, or a zip too unusual to copy across as it is
-    private void Repack(Stream source, Stream output, byte[] xml)
+    private void Repack(Stream source, Stream output, byte[] xml, CancellationToken cancel = default)
     {
         using var reader = ReaderFactory.OpenReader(source);
         using var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
         while (reader.MoveToNextEntry())
         {
+            cancel.ThrowIfCancellationRequested();
             var entry = reader.Entry;
             if (entry.IsDirectory || entry.Key is null)
                 continue;
@@ -467,6 +468,55 @@ public class ArchiveService
         var xmlEntry = zip.CreateEntry(ComicInfoName, CompressionLevel.Optimal);
         using var xs = xmlEntry.Open();
         xs.Write(xml, 0, xml.Length);
+    }
+
+    /// <summary>
+    /// Writes a new cbz holding everything in <paramref name="sourcePath"/>, with the given ComicInfo.xml.
+    /// Both are then read back and compared, and the cbz only appears under its name if every file in it
+    /// matches. The source is left alone, and so is anything already at <paramref name="destPath"/>.
+    /// </summary>
+    public void ConvertToCbz(string sourcePath, string destPath, byte[] xml, CancellationToken cancel = default)
+    {
+        if (File.Exists(destPath))
+            throw new IOException($"{Path.GetFileName(destPath)} already exists");
+
+        var tempPath = ArchiveEntries.TempFor(destPath);
+        try
+        {
+            using (var source = ArchiveStorage.Current.OpenRead(sourcePath))
+            using (var output = File.Create(tempPath))
+                Repack(source, output, xml, cancel);
+
+            var (before, after) = (Fingerprints(sourcePath, cancel), Fingerprints(tempPath, cancel));
+            if (before.Count == 0)
+                throw new InvalidDataException("There is nothing in this archive to convert");
+            if (!before.SequenceEqual(after))
+                throw new InvalidDataException("The new file didn't match the original, so it was discarded");
+
+            File.Move(tempPath, destPath);
+        }
+        finally
+        {
+            ArchiveEntries.TryDelete(tempPath, _log);
+        }
+    }
+
+    //every file in an archive except its ComicInfo.xml, by name, size and checksum
+    private static List<(string Key, int Length, uint Crc)> Fingerprints(string path, CancellationToken cancel)
+    {
+        using var stream = ArchiveStorage.Current.OpenRead(path);
+        using var reader = StreamingReader(stream);
+        var found = new List<(string Key, int Length, uint Crc)>();
+        while (reader.MoveToNextEntry())
+        {
+            cancel.ThrowIfCancellationRequested();
+            if (reader.Entry.IsDirectory || reader.Entry.Key is null || ArchiveEntries.IsComicInfo(reader.Entry.Key))
+                continue;
+            var bytes = ArchiveEntries.ReadCurrent(reader);
+            found.Add((reader.Entry.Key.Replace('\\', '/'), bytes.Length, ZipTailSave.Crc32(bytes)));
+        }
+        found.Sort();
+        return found;
     }
 
     /// <summary>

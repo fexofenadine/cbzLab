@@ -430,6 +430,106 @@ public sealed partial class AppActions
             await MessageDialog.ShowAsync(Owner, "Some files could not be renamed", string.Join("\n", failures));
     }
 
+    /// <summary>
+    /// Makes a cbz beside each selected cbr and carries on with that one, unsaved edits included. The
+    /// cbr files stay where they are.
+    /// </summary>
+    public Task ConvertToCbzAsync() => WhileNotSavingAsync(async () =>
+    {
+        var files = ViewModel.SelectedFiles.Where(f => f.Format == ArchiveFormat.Cbr && ArchiveStorage.Current.IsFile(f.Path)).ToList();
+        if (files.Count == 0)
+        {
+            ViewModel.StatusText = "Select one or more CBR files to convert";
+            return false;
+        }
+        if (!await ConfirmDialog.ShowAsync(Owner, "Convert to CBZ",
+                $"Make a CBZ copy of {(files.Count == 1 ? files[0].FileName : $"{files.Count} books")}, in the same folder?\n\n"
+                + "Every page is compared with the original before the new file is kept. The CBR stays where it is, "
+                + "and the list switches to the new CBZ, with any unsaved edits saved in it.", "Convert"))
+            return false;
+
+        var progress = new ProgressDialog("Converting to CBZ", files.Count);
+        progress.ShowNonBlocking(Owner);
+        var done = 0;
+        var failures = new List<string>();
+        foreach (var file in files)
+        {
+            if (progress.IsCancelled)
+                break;
+            progress.Report(done + failures.Count + 1, files.Count, file.FileName);
+            var source = file.Path;
+            var target = Path.ChangeExtension(source, ".cbz");
+            try
+            {
+                var written = file.BuildWriteValues();
+                var xml = ComicInfoXml.Build(file.RawXml, written);
+                await Task.Run(() => Archive.ConvertToCbz(source, target, xml, progress.Token));
+                file.MarkSaved(xml, target, ArchiveFormat.Cbz, written);
+                DropDraft(file, source);
+                Settings.AddRecentFile(target);
+                done++;
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"Could not convert '{source}'", ex);
+                failures.Add($"{file.FileName}: {ex.Message}");
+            }
+        }
+        progress.Complete();
+
+        RaiseRecentFilesChanged();
+        ViewModel.FileRenamed();
+        ViewModel.RefreshEditor();
+        ViewModel.StatusText = $"Converted {done} of {files.Count} to CBZ";
+        if (failures.Count > 0)
+            await MessageDialog.ShowAsync(Owner, "Some books could not be converted", string.Join("\n\n", failures));
+        return failures.Count == 0;
+    });
+
+    /// <summary>Reads every page of the selected books, looking for damage. Changes nothing.</summary>
+    public async Task CheckHealthAsync()
+    {
+        var files = ViewModel.SelectedFiles.ToList();
+        if (files.Count == 0)
+        {
+            ViewModel.StatusText = "Select the books to check first";
+            return;
+        }
+
+        var progress = new ProgressDialog("Checking for damage", files.Count);
+        progress.ShowNonBlocking(Owner);
+        var report = new List<string>();
+        var done = 0;
+        try
+        {
+            foreach (var file in files)
+            {
+                progress.Report(done + 1, files.Count, file.FileName);
+                var path = file.Path;
+                var problems = await Task.Run(() => _health.Check(path, progress.Token), progress.Token);
+                done++;
+                if (problems.Count > 0)
+                    report.Add($"{file.FileName}\n" + string.Join("\n", problems.Take(10).Select(p => "• " + p))
+                        + (problems.Count > 10 ? $"\n• …and {problems.Count - 10} more" : ""));
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            //what was found so far is still worth showing
+        }
+        progress.Complete();
+
+        var looked = done == files.Count ? $"{done} book{(done == 1 ? "" : "s")} checked" : $"Stopped after {done} of {files.Count} books";
+        ViewModel.StatusText = $"{looked}, {(report.Count == 0 ? "no damage found" : $"{report.Count} with problems")}";
+        await MessageDialog.ShowAsync(Owner, "Check for Damage", report.Count == 0
+            ? $"{looked}. No damage found."
+            : $"{looked}, {report.Count} with problems:\n\n" + string.Join("\n\n", report));
+    }
+
     public async Task ValidateAllAsync()
     {
         if (ViewModel.OpenFiles.Count == 0)

@@ -104,6 +104,10 @@
                     <Separator />
                     <MenuItem Header="Combine Archives…" Click="OnCombineArchives" />
                     <MenuItem Header="Trim Branding Footers…" Click="OnTrimFooters" />
+                    <MenuItem Header="Convert CBR to CBZ…" Click="OnConvertToCbz"
+                              ToolTip.Tip="Make a CBZ copy of each selected CBR, checked page by page against the original" />
+                    <MenuItem Header="Check for Damage…" Click="OnCheckHealth"
+                              ToolTip.Tip="Read every page of the selected books, looking for damaged or missing ones" />
                     <MenuItem Header="Compact Archive" Click="OnCompact"
                               ToolTip.Tip="Rewrite the selected CBZ files without the few KB of old metadata a quick save can leave behind" />
                     <Separator />

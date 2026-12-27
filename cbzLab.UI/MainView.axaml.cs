@@ -633,6 +633,10 @@ public partial class MainView : UserControl
 
     private async void OnNumberInSequence(object? sender, RoutedEventArgs e) => await _actions.NumberInSequenceAsync();
 
+    private async void OnConvertToCbz(object? sender, RoutedEventArgs e) => await _actions.ConvertToCbzAsync();
+
+    private async void OnCheckHealth(object? sender, RoutedEventArgs e) => await _actions.CheckHealthAsync();
+
     private async void OnCompact(object? sender, RoutedEventArgs e) => await _actions.CompactAsync();
 
     private async void OnRenameFiles(object? sender, RoutedEventArgs e) => await _actions.RenameFilesAsync();

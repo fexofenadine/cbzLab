@@ -206,6 +206,12 @@ the RAR format can only be created by WinRAR's own `rar.exe`:
   `__MACOSX` folders and `._` files are never counted as pages.
 - **Number in Sequence** - sets Issue # on the selected books to consecutive numbers,
   in file name order (2 before 10), from whichever number you choose.
+- **Convert CBR to CBZ** - makes a CBZ beside each selected CBR. Every page is compared
+  with the original before the new file is kept; an existing file is never replaced,
+  and the CBR stays where it is. The list then shows the CBZ, with any unsaved edits
+  saved in it. Desktop only; it needs no RAR tool.
+- **Check for Damage** - reads every page of the selected books and lists any that are
+  damaged, cut short, empty or not an image. It changes nothing.
 - **Compact Archive** - removes the few KB of old metadata a quick save can leave
   inside a CBZ.
 - **Copy XML** - puts the current file's ComicInfo.xml (with your pending edits)

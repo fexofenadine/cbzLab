@@ -157,6 +157,7 @@ public partial class EditorPage : UserControl
         menu.Items.Add(MobileMenu.Item("Paste ComicInfo.xml", Actions.PasteXmlAsync, single));
         menu.Items.Add(new Separator());
         menu.Items.Add(MobileMenu.Item("Trim branding footers", Actions.TrimFootersAsync, single));
+        menu.Items.Add(MobileMenu.Item("Check for damage", Actions.CheckHealthAsync, any));
         menu.Items.Add(MobileMenu.Item("Compact archive", Actions.CompactAsync, any));
     }
 }

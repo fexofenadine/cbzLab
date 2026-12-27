@@ -44,6 +44,10 @@
   problems, or those with no series, number, title, year, publisher, writer or summary.
 - **Tools > Number in Sequence** gives the selected books consecutive issue numbers in file name order,
   shown before anything changes.
+- **Tools > Convert CBR to CBZ** makes a CBZ beside each selected CBR, compares every page with the original
+  before keeping it, and leaves the CBR alone.
+- **Tools > Check for Damage** reads every page of the selected books and names any that are damaged, cut
+  short, empty or not an image.
 - **View Raw XML keeps every edit**, including page entries, attributes and comments, which used to be
   dropped without a word. Text whose outermost element isn't ComicInfo is refused, there and in Paste.
 - **Settings backups leave out your ComicVine API key**, and a damaged backup no longer half-replaces your

@@ -33,6 +33,7 @@ public sealed partial class AppActions
 
     private readonly CombineService _combine;
     private readonly FooterTrimService _footerTrim;
+    private readonly ArchiveHealthService _health;
     private readonly RecentValuesService _recentValues;
     private readonly AutosaveService _autosave;
     private readonly DispatcherTimer _autosaveTimer;
@@ -64,6 +65,7 @@ public sealed partial class AppActions
         Archive = new ArchiveService(Settings, Schema, Log);
         _combine = new CombineService(Log, Schema.Constraints.ImageExtensions);
         _footerTrim = new FooterTrimService(Log, Schema.Constraints.ImageExtensions);
+        _health = new ArchiveHealthService(Log, Schema.Constraints.ImageExtensions);
         Validation = new ValidationService(Schema);
         _recentValues = new RecentValuesService(Settings, Log);
         ComicVineCache = new ComicVineCacheService(Settings, Log);
