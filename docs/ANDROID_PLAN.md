@@ -316,7 +316,7 @@ Done since this list was first written:
    `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` and `ANDROID_KEY_ALIAS` (`cbzlab`).
 3. A version bump pushed to master tags and releases as before; the `android` job then builds,
    signs and attaches one universal APK, `cbzLab-<version>-android.apk` (about 47 MB). Releases
-   3.1.0 to 3.5.0 had one APK per ABI instead. For a version already
+   3.1.0 to 3.4.0 had one APK per ABI instead. For a version already
    released, re-run the workflow for its tag.
 
 ## Testing

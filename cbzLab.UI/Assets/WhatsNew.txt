@@ -1,3 +1,29 @@
+3.5.0
+• Find duplicate books, and check books for damage
+• Templates: save a set of values and use it on other books
+• Remove and reorder pages, into a new file
+• Desktop: library folders, looked through again for new books whenever you like
+• Desktop: convert CBR to CBZ, with every page compared
+• Desktop: list only the books that need work, such as those missing a series or number
+• Number selected books in sequence
+• A larger view of the cover: double-click it, or tap it on Android
+• Quicker saves, and less waiting on network shares
+• Linux: a .deb, an AppImage and an APT repository
+• Edits made while a save is running are no longer lost
+• Some bugs were squashed
+
+3.4.0
+• Desktop: the toolbar is in titled groups, with more buttons
+• Desktop: view and edit a book's raw ComicInfo.xml
+• Desktop: updates can install themselves
+
+3.3.0
+• Desktop: see a book's pages, and choose any as its cover
+• Desktop: export the list as a spreadsheet
+• Desktop: a toolbar of icons
+• Much faster saves, especially on network shares
+• A warning before saving over a book another program has changed
+
 3.2.1
 • ComicVine: a progress box while it looks things up, with Cancel
 • ComicVine: books from several series are matched series by series

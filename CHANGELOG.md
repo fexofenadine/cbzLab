@@ -9,9 +9,7 @@
 
 ### Unreleased
 
-- **Fewer files to choose from in a release.** Android has one APK that runs on every device, in place of three.
-  The debug builds and the zipped copies of the Windows and Linux programs are gone. Versions before 2.0.10 can
-  only update from those copies, so they need the new version downloading by hand.
+- **What's New** lists 3.3.0 to 3.5.0, which were missing.
 
 ### 3.5.0 - 27/12/2026
 
@@ -66,6 +64,9 @@
 - **Linux packages.** Releases now include a `.deb` for Debian, Ubuntu and Mint and an AppImage for other
   distributions, both with a menu entry and icon. With the [APT repository](https://fexofenadine.github.io/apt/)
   added, cbzLab updates along with the rest of the system; the AppImage updates itself.
+- **Fewer files to choose from in a release.** Android has one APK that runs on every device, in place of three.
+  The debug builds, the zipped copies and the plain Linux program are gone; the `.deb` and AppImage replace the
+  last. Anyone using the plain Linux program, or any version before 2.0.10, needs to download the new one by hand.
 - **View Raw XML keeps every edit**, including page entries, attributes and comments, which used to be
   dropped without a word. Text whose outermost element isn't ComicInfo is refused, there and in Paste.
 - **Settings backups leave out your ComicVine API key**, and a damaged backup no longer half-replaces your

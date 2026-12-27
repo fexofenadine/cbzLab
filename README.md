@@ -66,7 +66,7 @@ rebuilt automatically from these same files whenever they change:
   sudo curl -fsSLo /etc/apt/sources.list.d/fexofenadine.sources https://fexofenadine.github.io/apt/fexofenadine.sources
   sudo apt update && sudo apt install cbzlab
   ```
-- **Other Linux:** the `.AppImage` or the plain `linux-x64` program from the release, after `chmod +x`.
+- **Other Linux:** the `.AppImage` from the release, after `chmod +x`.
 - **Android:** the `-android.apk` from the release.
 
 Or build from source:

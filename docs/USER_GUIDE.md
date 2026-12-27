@@ -8,7 +8,7 @@
   [releases page](https://github.com/fexofenadine/cbzLab/releases) and run it. Nothing is installed.
 - **Debian 12, Ubuntu 22.04, Mint 21 and newer** - use the APT repository, below, or the `.deb` from the
   releases page.
-- **Other Linux distributions** - download the `.AppImage`, or the plain `linux-x64` program, make it
+- **Other Linux distributions** - download the `.AppImage`, make it
   executable (`chmod +x`) and run it.
 - **Android** - see [cbzLab for Android](#cbzlab-for-android).
 
@@ -20,8 +20,8 @@ sudo curl -fsSLo /etc/apt/sources.list.d/fexofenadine.sources https://fexofenadi
 sudo apt update && sudo apt install cbzlab
 ```
 
-**Help → Check for Updates** downloads and installs a new version on Windows, and for the AppImage and
-plain Linux program. The `.deb` has no such item, since apt does it.
+**Help → Check for Updates** downloads and installs a new version on Windows, and for the
+AppImage. The `.deb` has no such item, since apt does it.
 
 ## Opening files
 

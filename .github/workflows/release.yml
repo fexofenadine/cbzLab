@@ -84,11 +84,9 @@ jobs:
       #main release download should be exactly the executable, nothing else,
       #so it's copied out on its own rather than zipped. A one-file asset
       #needs no archive at all.
-      - name: Copy release executables (no debug symbols)
+      - name: Copy the Windows executable (no debug symbols)
         run: |
           cp publish/win-x64/cbzLab.exe "cbzLab-${{ steps.version.outputs.version }}-win-x64.exe"
-          cp publish/linux-x64/cbzLab "cbzLab-${{ steps.version.outputs.version }}-linux-x64"
-          chmod +x "cbzLab-${{ steps.version.outputs.version }}-linux-x64"
 
       - name: Build the Linux packages (.deb and AppImage)
         run: |
@@ -120,7 +118,7 @@ jobs:
             echo
             echo "- **Windows:** \`cbzLab-$VERSION-win-x64.exe\`"
             echo "- **Debian, Ubuntu and Mint:** \`cbzlab_${VERSION}_amd64.deb\`, or [add the APT repository](https://fexofenadine.github.io/apt/) and it stays up to date"
-            echo "- **Other Linux:** \`cbzLab-$VERSION-x86_64.AppImage\`, or the plain \`cbzLab-$VERSION-linux-x64\` program (run \`chmod +x\` on either first)"
+            echo "- **Other Linux:** \`cbzLab-$VERSION-x86_64.AppImage\` (run \`chmod +x\` on it first)"
             echo "- **Android:** \`cbzLab-$VERSION-android.apk\`, added a few minutes after the rest"
             echo
             cat changelog-notes.md
@@ -136,7 +134,6 @@ jobs:
         run: |
           gh release create "${{ github.ref_name }}" \
             "cbzLab-${{ steps.version.outputs.version }}-win-x64.exe" \
-            "cbzLab-${{ steps.version.outputs.version }}-linux-x64" \
             packages/*.deb packages/*.AppImage \
             --title "cbzLab ${{ steps.version.outputs.version }}" \
             --notes "$(cat release-notes.md)" \

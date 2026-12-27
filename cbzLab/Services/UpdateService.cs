@@ -134,7 +134,8 @@ public class UpdateService
     /// <summary>
     /// Release-asset name endings this platform can install from, most preferred first. Since
     /// 2.0.9 the main download is the bare executable; the zip/tar.gz archives of
-    /// older releases are still understood, but none are published after 3.5.0.
+    /// older releases are still understood, but none are published after 3.4.0, nor is
+    /// the bare linux program: such an install is offered a link to the release instead.
     /// A "-debug.zip" matches neither ending, so debug symbols are never picked as an update.
     /// </summary>
     public static string[] AssetSuffixesFor(string platform) => platform switch
