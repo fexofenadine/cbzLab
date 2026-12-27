@@ -287,7 +287,7 @@ sleep 0.5
 cp -f {BashQuote(newPath)} {BashQuote(oldPath)}
 chmod +x {BashQuote(oldPath)}
 {BashQuote(oldPath)} &
-";
+".ReplaceLineEndings("\n");
 
     private static string WriteWindowsSwapScript(string workDir, int pid, string oldPath, string newPath)
     {
