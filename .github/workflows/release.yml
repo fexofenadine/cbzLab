@@ -90,6 +90,11 @@ jobs:
           cp publish/linux-x64/cbzLab "cbzLab-${{ steps.version.outputs.version }}-linux-x64"
           chmod +x "cbzLab-${{ steps.version.outputs.version }}-linux-x64"
 
+      - name: Build the Linux packages (.deb and AppImage)
+        run: |
+          sudo apt-get install -y -qq squashfs-tools
+          packaging/linux/build_packages.sh publish/linux-x64 "${{ steps.version.outputs.version }}" packages
+
       #a separate, optional download for anyone who actually needs to debug a
       #crash - the executable plus cbzLab.pdb and cbzLab.Core.pdb, zipped together, per platform.
       - name: Package Windows debug build (exe + pdb)
@@ -128,13 +133,14 @@ jobs:
             echo "::warning::No CHANGELOG.md section found for $VERSION - release notes will only have the auto-generated PR list."
           fi
 
-      #six assets is enough to make "which one do I want?" a fair question
+      #this many assets is enough to make "which one do I want?" a fair question
       - name: Add a download guide to the release notes
         run: |
           VERSION="${{ steps.version.outputs.version }}"
           {
-            echo "**Downloads:** \`cbzLab-$VERSION-win-x64.exe\` for Windows, \`cbzLab-$VERSION-linux-x64\` for Linux"
-            echo "(run \`chmod +x\` on it first), \`cbzLab-$VERSION-android-arm64.apk\` for Android phones, \`cbzLab-$VERSION-android-arm.apk\` for older 32-bit phones, or \`cbzLab-$VERSION-android-x64.apk\` for x86 devices such as emulators and some Chromebooks (all three added by the android job a few minutes after the rest). The \`-debug.zip\` files add debug symbols for crash reports;"
+            echo "**Downloads:** \`cbzLab-$VERSION-win-x64.exe\` for Windows. For Linux, \`cbzlab_${VERSION}_amd64.deb\` for Debian, Ubuntu and Mint"
+            echo "(or [add the APT repository](https://fexofenadine.github.io/apt/) and it stays up to date), \`cbzLab-$VERSION-x86_64.AppImage\` for any distribution, or the plain \`cbzLab-$VERSION-linux-x64\` program"
+            echo "(run \`chmod +x\` on either of those two first). For Android, \`cbzLab-$VERSION-android-arm64.apk\` for most phones, \`cbzLab-$VERSION-android-arm.apk\` for older 32-bit phones, or \`cbzLab-$VERSION-android-x64.apk\` for x86 devices such as emulators and some Chromebooks (all three added by the android job a few minutes after the rest). The \`-debug.zip\` files add debug symbols for crash reports;"
             echo "the \`.zip\`/\`.tar.gz\` files are for the in-app updater in older versions."
             echo
             cat changelog-notes.md
@@ -151,6 +157,7 @@ jobs:
           gh release create "${{ github.ref_name }}" \
             "cbzLab-${{ steps.version.outputs.version }}-win-x64.exe" \
             "cbzLab-${{ steps.version.outputs.version }}-linux-x64" \
+            packages/*.deb packages/*.AppImage \
             "cbzLab-${{ steps.version.outputs.version }}-win-x64-debug.zip" \
             "cbzLab-${{ steps.version.outputs.version }}-linux-x64-debug.zip" \
             "cbzLab-${{ steps.version.outputs.version }}-win-x64.zip" \

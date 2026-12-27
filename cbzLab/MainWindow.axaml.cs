@@ -33,7 +33,7 @@ public partial class MainWindow : Window
         RestoreWindowGeometry();
 
         _updateService = new UpdateService(View.Log, AppVersion.Display);
-        View.UpdatesSupported = true;
+        View.UpdatesSupported = !UpdateService.IsPackageManaged;
         View.CheckForUpdatesRequested += OnCheckForUpdates;
         View.QuitRequested += (_, _) => Close();
 
@@ -49,7 +49,7 @@ public partial class MainWindow : Window
         await View.OnShownAsync(_pendingStartupPaths);
         _pendingStartupPaths = new();
 
-        if (View.Settings.Settings.CheckForUpdatesOnStartup)
+        if (View.UpdatesSupported && View.Settings.Settings.CheckForUpdatesOnStartup)
         {
             var result = await _updateService.CheckAsync();
             await HandleUpdateCheckResultAsync(result, silentIfUpToDate: true);

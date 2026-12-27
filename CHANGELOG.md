@@ -57,6 +57,9 @@
   dropped from the list. Desktop only.
 - **Tools > Edit Pages** removes and reorders a book's pages. The result is always a new file, the pages are
   copied exactly as they are, and page entries in the metadata (bookmarks, the chosen cover) follow them.
+- **Linux packages.** Releases now include a `.deb` for Debian, Ubuntu and Mint and an AppImage for other
+  distributions, both with a menu entry and icon. With the [APT repository](https://fexofenadine.github.io/apt/)
+  added, cbzLab updates along with the rest of the system; the AppImage updates itself.
 - **View Raw XML keeps every edit**, including page entries, attributes and comments, which used to be
   dropped without a word. Text whose outermost element isn't ComicInfo is refused, there and in Paste.
 - **Settings backups leave out your ComicVine API key**, and a damaged backup no longer half-replaces your

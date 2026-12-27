@@ -57,8 +57,8 @@ public partial class SettingsDialog : DialogBase
         //saving cbr needs an external tool, which a phone can't run: it's cbz only there
         DefaultFormatPanel.IsVisible = RarToolPanel.IsVisible = ArchiveStorage.CanWriteCbr;
 
-        //there is no folder to open and no self-updater on a phone
-        FolderLinksPanel.IsVisible = UpdatesPanel.IsVisible = !OperatingSystem.IsAndroid();
+        //there is no folder to open on a phone
+        FolderLinksPanel.IsVisible = !OperatingSystem.IsAndroid();
 
         //the phone layout's fields always fill the width and keep material's spacing, so these two
         //would change nothing there; android has a choice of colours instead
@@ -391,7 +391,7 @@ public partial class SettingsDialog : DialogBase
     //applied is called after each change on android, where changes apply as they're made
     public static async Task<(bool Saved, bool ResetToDefaults)> ShowAsync(
         Visual owner, SettingsService settings, ArchiveService archive, ComicVineService comicVine,
-        ComicVineCacheService comicVineCache, ThemeService theme, LogService log, Action? applied = null)
+        ComicVineCacheService comicVineCache, ThemeService theme, LogService log, bool updates, Action? applied = null)
     {
         var instant = OperatingSystem.IsAndroid();
         var dlg = new SettingsDialog
@@ -401,6 +401,7 @@ public partial class SettingsDialog : DialogBase
         };
         var s = settings.Settings;
         dlg.Populate(s);
+        dlg.UpdatesPanel.IsVisible = updates;
         if (instant)
         {
             dlg.SaveButton.IsVisible = dlg.CancelButton.IsVisible = false;

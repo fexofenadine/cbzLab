@@ -93,6 +93,16 @@ on the target machine. On Linux, mark the output executable before running it:
 chmod +x cbzLab/bin/Release/net10.0/linux-x64/publish/cbzLab
 ```
 
+The release's `.deb` and AppImage are made from that published program, on Linux, by:
+
+```bash
+packaging/linux/build_packages.sh publish/linux-x64 3.5.0 dist
+```
+
+It needs `dpkg-deb` and `mksquashfs` (package `squashfs-tools`), and downloads the AppImage runtime, checked
+against a fixed SHA-256. The `.deb` holds a `package-managed` file beside the program, which turns the built-in
+updater off so that apt looks after it.
+
 To land the exe somewhere more convenient, add `-o <path>`, e.g.
 `-o publish/win-x64`.
 
@@ -150,6 +160,7 @@ Regenerate the adaptive icon with `py branding/apply_logos.py` if the badge artw
 ## Project layout
 
 ```
+packaging/linux/            the .deb and AppImage: build script, menu entry, icon
 cbzLab/                    the desktop app
   cbzLab.csproj          project config: net10.0, WinExe, self-contained + single-file on Release
   Program.cs              entry point, AppBuilder setup

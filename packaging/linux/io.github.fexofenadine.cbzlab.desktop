@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=cbzLab
+GenericName=Comic metadata editor
+Comment=Edit the metadata inside CBZ and CBR comic archives
+Exec=cbzlab %F
+Icon=cbzlab
+Terminal=false
+Categories=Graphics;
+Keywords=comic;manga;cbz;cbr;ComicInfo;metadata;
+MimeType=application/vnd.comicbook+zip;application/vnd.comicbook-rar;application/x-cbz;application/x-cbr;inode/directory;
+StartupWMClass=cbzLab

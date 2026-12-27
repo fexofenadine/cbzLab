@@ -15,11 +15,14 @@ public class UpdateServiceTests
         ($"cbzLab-{v}-win-x64-debug.zip", "u/win-debug"),
         ($"cbzLab-{v}-win-x64.exe", "u/win"),
         ($"cbzLab-{v}-win-x64.zip", "u/win-archive"),
+        ($"cbzLab-{v}-x86_64.AppImage", "u/appimage"),
+        ($"cbzlab_{v}_amd64.deb", "u/deb"),
     };
 
     [Theory]
     [InlineData("win-x64", "cbzLab-2.0.10-win-x64.exe")]
     [InlineData("linux-x64", "cbzLab-2.0.10-linux-x64")]
+    [InlineData("linux-appimage", "cbzLab-2.0.10-x86_64.AppImage")]
     public void PrefersTheBareExecutable(string platform, string expected)
     {
         var picked = UpdateService.PickAsset(Release("2.0.10"), UpdateService.AssetSuffixesFor(platform));
@@ -56,6 +59,17 @@ public class UpdateServiceTests
         };
         var picked = UpdateService.PickAsset(assets, UpdateService.AssetSuffixesFor(platform));
         Assert.Equal(expected, picked?.Name);
+    }
+
+    //the variables are inherited by anything an AppImage starts, so alone they say nothing about this program
+    [Fact]
+    public void OnlyAProgramInsideTheMountIsAnAppImage()
+    {
+        var mount = Path.Combine(Path.GetTempPath(), ".mount_cbzLab");
+        var inside = Path.Combine(mount, "usr", "lib", "cbzlab", "cbzLab");
+        Assert.Equal("a.AppImage", UpdateService.FindAppImage("a.AppImage", mount, inside));
+        Assert.Null(UpdateService.FindAppImage("a.AppImage", mount, Path.Combine(Path.GetTempPath(), "cbzLab")));
+        Assert.Null(UpdateService.FindAppImage(null, mount, inside));
     }
 
     [Fact]

@@ -111,9 +111,25 @@ public class UpdateService
         if (OperatingSystem.IsMacOS())
             return RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "osx-arm64" : "osx-x64";
         if (OperatingSystem.IsLinux())
-            return "linux-x64";
+            return AppImagePath is null ? "linux-x64" : "linux-appimage";
         return "";
     }
+
+    /// <summary>
+    /// The AppImage this was started from, or null. Its files are a read-only mount, so an update has to
+    /// replace the AppImage itself. The variables it sets are inherited, so they only count if this very
+    /// program is inside the mount they name.
+    /// </summary>
+    public static string? AppImagePath { get; } = FindAppImage(
+        Environment.GetEnvironmentVariable("APPIMAGE"), Environment.GetEnvironmentVariable("APPDIR"), Environment.ProcessPath);
+
+    public static string? FindAppImage(string? appImage, string? mount, string? process) =>
+        !string.IsNullOrEmpty(appImage) && !string.IsNullOrEmpty(mount) && process is not null
+            && PathComparison.IsWithin(mount, process) ? appImage : null;
+
+    /// <summary>Installed from the .deb, which leaves this file beside the program: apt updates it, not the app.</summary>
+    public static bool IsPackageManaged { get; } =
+        File.Exists(Path.Combine(Path.GetDirectoryName(Environment.ProcessPath) ?? "", "package-managed"));
 
     /// <summary>
     /// Release-asset name endings this platform can install from, most preferred first. Since
@@ -124,6 +140,7 @@ public class UpdateService
     public static string[] AssetSuffixesFor(string platform) => platform switch
     {
         "win-x64" => new[] { "-win-x64.exe", "-win-x64.zip" },
+        "linux-appimage" => new[] { "-x86_64.AppImage" },
         "linux-x64" => new[] { "-linux-x64", "-linux-x64.tar.gz" },
         "osx-arm64" => new[] { "-osx-arm64.tar.gz" },
         "osx-x64" => new[] { "-osx-x64.tar.gz" },
@@ -208,7 +225,7 @@ public class UpdateService
                 _log.Warning($"The release lists no SHA-256 for {assetName}, so the download wasn't checked against one");
             }
 
-            var currentExePath = Environment.ProcessPath
+            var currentExePath = AppImagePath ?? Environment.ProcessPath
                 ?? throw new InvalidOperationException("Couldn't determine the running executable's path");
             var pid = Environment.ProcessId;
 

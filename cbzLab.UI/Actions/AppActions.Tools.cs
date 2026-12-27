@@ -752,7 +752,7 @@ public sealed partial class AppActions
     public async Task SettingsAsync()
     {
         var (saved, resetToDefaults) = await SettingsDialog.ShowAsync(Owner, Settings, Archive, ComicVine, ComicVineCache, Theme, Log,
-            ApplySettingsToView);
+            UpdatesSupported, ApplySettingsToView);
         if (!saved && !resetToDefaults)
             return;
         ApplySettingsToView();

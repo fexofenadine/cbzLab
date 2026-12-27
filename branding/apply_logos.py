@@ -20,6 +20,9 @@ lab.save(ROOT / "cbzLab" / "Assets" / "logo.png", optimize=True)
 sizes = [16, 24, 32, 48, 64, 128, 256]
 sized(badge, 256).save(ROOT / "cbzLab" / "Assets" / "icon.ico", sizes=[(s, s) for s in sizes])
 
+#the linux packages' menu icon
+sized(badge, 256).save(ROOT / "packaging" / "linux" / "cbzlab.png", optimize=True)
+
 #website
 sized(lab, 640).save(ROOT / "site" / "assets" / "logo-640.png", optimize=True)
 sized(lab, 200).save(ROOT / "site" / "assets" / "logo-200.png", optimize=True)

@@ -114,12 +114,8 @@ public partial class MainView : UserControl
 
     public bool UpdatesSupported
     {
-        get => CheckForUpdatesItem.IsVisible;
-        set
-        {
-            CheckForUpdatesItem.IsVisible = value;
-            CheckForUpdatesSeparator.IsVisible = value;
-        }
+        get => _actions.UpdatesSupported;
+        set => _actions.UpdatesSupported = CheckForUpdatesItem.IsVisible = CheckForUpdatesSeparator.IsVisible = value;
     }
 
     //---------------------------------------------------------------- adaptive layout

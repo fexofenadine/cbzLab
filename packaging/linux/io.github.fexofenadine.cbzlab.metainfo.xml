@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.fexofenadine.cbzlab</id>
+  <name>cbzLab</name>
+  <summary>Metadata editor for comic book archives</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.fexofenadine">
+    <name>fexofenadine</name>
+  </developer>
+  <description>
+    <p>
+      cbzLab views and edits the ComicInfo.xml metadata inside CBZ and CBR comic archives, one at a time
+      or in batches, with undo. Saving never alters the page images.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.fexofenadine.cbzlab.desktop</launchable>
+  <url type="homepage">https://fexofenadine.github.io/cbzLab/</url>
+  <url type="bugtracker">https://github.com/fexofenadine/cbzLab/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/fexofenadine/cbzLab/master/docs/screenshots/editor-solarized-dark.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1" />
+</component>

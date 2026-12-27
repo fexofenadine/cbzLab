@@ -42,6 +42,9 @@ public sealed partial class AppActions
     //the layout dialogs open over; it must be inside a DialogHost
     public Visual Owner { get; }
 
+    //whether the app can update itself, which its host decides: not on android, nor when apt looks after it
+    public bool UpdatesSupported { get; set; }
+
     //the recent-files list changed, so a layout showing it rebuilds it
     public event EventHandler? RecentFilesChanged;
 
