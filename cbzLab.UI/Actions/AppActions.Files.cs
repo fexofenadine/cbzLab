@@ -310,8 +310,11 @@ public sealed partial class AppActions
             return;
 
         //cleared first, so a book about to be opened can't be hidden by an old filter
-        if (Settings.Settings.ClearFilterOnOpen && ViewModel.FileFilterText.Length > 0)
+        if (Settings.Settings.ClearFilterOnOpen)
+        {
             ViewModel.FileFilterText = "";
+            ViewModel.ListFilter = ListFilter.Everything;
+        }
 
         var progress = pending.Count >= BulkImportProgressThreshold
             ? new ProgressDialog("Opening archives", pending.Count)

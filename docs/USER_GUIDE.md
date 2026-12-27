@@ -21,6 +21,11 @@
 - Above the file list, a **Filter files…** box narrows the sidebar by filename
   or subtitle - this is separate from the field search box lower down, which
   only searches fields within the file(s) currently open in the editor.
+- The box beside **OPEN FILES** lists only the books that need something: **Unsaved**,
+  **With problems**, or missing a series, number, title, year, publisher, writer or
+  summary. A book you're filling in stays listed until you choose again.
+- Double-click a cover for a larger, full-resolution view. Click the picture to switch
+  between fitting the window and full size.
 - The sort dropdown next to it offers **Name**, **Series / No.**, and
   **Modified** (unsaved files first). Name and Series/No. sort only update when
   you change the sort mode or the filter - not on every keystroke while you're
@@ -199,6 +204,10 @@ the RAR format can only be created by WinRAR's own `rar.exe`:
   only when it's empty, without marking the file unsaved - it's written along
   with your next real edit; configurable in Settings). macOS leftovers such as
   `__MACOSX` folders and `._` files are never counted as pages.
+- **Number in Sequence** - sets Issue # on the selected books to consecutive numbers,
+  in file name order (2 before 10), from whichever number you choose.
+- **Compact Archive** - removes the few KB of old metadata a quick save can leave
+  inside a CBZ.
 - **Copy XML** - puts the current file's ComicInfo.xml (with your pending edits)
   on the clipboard.
 - **Paste XML** - replaces the current file's metadata from ComicInfo XML on the

@@ -38,6 +38,12 @@
   show progress and can be cancelled, folders that couldn't be read are listed, and links that loop back
   no longer list books several times over. **File > Include Subfolders** turns off looking inside
   subfolders. On Linux, a share opened in the file manager can be picked directly.
+- **A larger look at the cover.** Double-click a cover, in the list or the editor, to see it at full
+  resolution; click the picture to switch between fitted and full size. On Android, tap it.
+- **Find the books that need work.** The box above the file list shows only unsaved books, those with
+  problems, or those with no series, number, title, year, publisher, writer or summary.
+- **Tools > Number in Sequence** gives the selected books consecutive issue numbers in file name order,
+  shown before anything changes.
 - **View Raw XML keeps every edit**, including page entries, attributes and comments, which used to be
   dropped without a word. Text whose outermost element isn't ComicInfo is refused, there and in Paste.
 - **Settings backups leave out your ComicVine API key**, and a damaged backup no longer half-replaces your

@@ -8,6 +8,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using cbzLab.Dialogs;
 using cbzLab.Models;
+using Avalonia.Media.Imaging;
 using cbzLab.Services;
 using cbzLab.ViewModels;
 
@@ -121,6 +122,58 @@ public sealed partial class AppActions
 
     //scoped to the selection, or every open file when nothing is selected - same rule as
     //Find and Replace, so the two tools behave consistently
+    private bool _openingCover;
+
+    /// <summary>The cover at its full resolution, read from the book: the list only holds a thumbnail.</summary>
+    public async Task ShowCoverAsync(ComicFileViewModel? file)
+    {
+        if (file is null || _openingCover)
+            return;
+        _openingCover = true;
+        try
+        {
+            ViewModel.StatusText = "Reading the cover…";
+            var (path, choice) = (file.Path, file.CoverChoice);
+            using var cover = await Task.Run(() =>
+                Archive.ReadCoverBytes(path, choice) is { } bytes ? new Bitmap(new MemoryStream(bytes)) : null);
+            ViewModel.UpdateStatus();
+            if (cover is null)
+                ViewModel.StatusText = $"No cover could be read from {file.FileName}";
+            else
+                await CoverDialog.ShowAsync(Owner, file.FileName, cover);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning($"Could not show the cover of '{file.Path}': {ex.Message}");
+            ViewModel.StatusText = $"The cover of {file.FileName} couldn't be shown: {ex.Message}";
+        }
+        finally
+        {
+            _openingCover = false;
+        }
+    }
+
+    public async Task NumberInSequenceAsync()
+    {
+        var files = ViewModel.SelectedFiles.ToList();
+        if (files.Count == 0)
+        {
+            ViewModel.StatusText = "Select the books to number first";
+            return;
+        }
+        if (await NumberSequenceDialog.ShowAsync(Owner, files) is not { } first)
+            return;
+
+        using (ViewModel.History.Begin("Number in Sequence"))
+        using (ViewModel.DeferRefresh())
+        {
+            foreach (var (file, number) in SequenceNumbering.Plan(files, first))
+                file.SetValue("Number", number);
+        }
+        ViewModel.RefreshEditor();
+        ViewModel.StatusText = files.Count == 1 ? $"Numbered {first}" : $"Numbered {files.Count} books, {first} to {first + files.Count - 1}";
+    }
+
     public async Task ExtractSummaryHeaderAsync()
     {
         var targets = ViewModel.SelectedFiles.Count > 0

@@ -91,6 +91,8 @@
                     <Separator IsVisible="{Binding OnlineLookupEnabled}" />
                     <MenuItem Header="Guess from Filename" Click="OnGuessFromFilename" />
                     <MenuItem Header="Auto Page Count" Click="OnAutoPageCount" />
+                    <MenuItem Header="Number in Sequence…" Click="OnNumberInSequence"
+                              ToolTip.Tip="Set Issue # on the selected books to 1, 2, 3 and so on, in file name order" />
                     <MenuItem Header="Extract Publisher/Year from Summary" Click="OnExtractSummaryHeader" />
                     <Separator />
                     <MenuItem Header="Copy ComicInfo.xml" Click="OnCopyXml" />
@@ -142,6 +144,10 @@
                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
                         <TextBlock Text="OPEN FILES" FontSize="11" FontWeight="SemiBold"
                                    Opacity="0.6" Margin="4,8,4,4" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" Width="150" Margin="0,4,6,4" FontSize="12"
+                                  ItemsSource="{x:Static vm:ListFilter.All}"
+                                  SelectedItem="{Binding ListFilter, Mode=TwoWay}"
+                                  ToolTip.Tip="Which open books to list: those missing something, or with problems, are quick to find here" />
                     </Grid>
 
                     <!--separate from the field-search box below, which only searches the currently open file(s)-->
@@ -197,7 +203,8 @@
                                     <Border Grid.Column="0" Width="28" Height="42" CornerRadius="2"
                                             Background="{DynamicResource ThBg2}"
                                             AttachedToVisualTree="OnCoverAttached"
-                                            DetachedFromVisualTree="OnCoverDetached">
+                                            DetachedFromVisualTree="OnCoverDetached"
+                                            DoubleTapped="OnCoverDoubleTapped">
                                         <Image Source="{Binding CoverImage}" Stretch="Uniform" IsVisible="{Binding HasCover}" />
                                     </Border>
                                     <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
@@ -254,7 +261,8 @@
                         <Grid ColumnDefinitions="Auto,*,Auto">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <!--same 2:3 + Uniform as the sidebar thumbnail, so the whole cover shows-->
-                            <Border Width="76" Height="114" CornerRadius="3" Background="{DynamicResource ThBg2}">
+                            <Border Width="76" Height="114" CornerRadius="3" Background="{DynamicResource ThBg2}"
+                                    Cursor="Hand" DoubleTapped="OnCoverDoubleTapped" ToolTip.Tip="Double-click for a larger view">
                                 <Image Source="{Binding CurrentFile.CoverImage}" Stretch="Uniform"
                                        IsVisible="{Binding CurrentFile.HasCover}" />
                             </Border>

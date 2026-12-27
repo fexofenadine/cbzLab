@@ -284,6 +284,9 @@ public partial class MainView : UserControl
         await _actions.EnsureCoverAsync(file);
     }
 
+    private async void OnCoverDoubleTapped(object? sender, TappedEventArgs e) =>
+        await _actions.ShowCoverAsync((sender as Control)?.DataContext as ComicFileViewModel ?? _viewModel.CurrentFile);
+
     //the editor pane binds CurrentFile.CoverImage too, so a selected file keeps its thumbnail even
     //once its row has scrolled out of the list - otherwise the header banner would blank out
     private void OnCoverDetached(object? sender, VisualTreeAttachmentEventArgs e)
@@ -627,6 +630,8 @@ public partial class MainView : UserControl
     private async void OnPasteXml(object? sender, RoutedEventArgs e) => await _actions.PasteXmlAsync();
 
     private async void OnFindReplace(object? sender, RoutedEventArgs e) => await _actions.FindReplaceAsync();
+
+    private async void OnNumberInSequence(object? sender, RoutedEventArgs e) => await _actions.NumberInSequenceAsync();
 
     private async void OnCompact(object? sender, RoutedEventArgs e) => await _actions.CompactAsync();
 

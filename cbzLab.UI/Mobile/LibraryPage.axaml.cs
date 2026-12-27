@@ -291,9 +291,12 @@ public partial class LibraryPage : UserControl
             new SheetItem("Name", FileSortMode.Name, Icons.SortAlphabeticalAscending, IsChecked: current == FileSortMode.Name),
             new SheetItem("Series and issue number", FileSortMode.SeriesNumber, Icons.SortVariant, IsChecked: current == FileSortMode.SeriesNumber),
             new SheetItem("Unsaved first", FileSortMode.ModifiedFirst, Icons.ContentSaveEdit, IsChecked: current == FileSortMode.ModifiedFirst),
-        });
+            new SheetItem("Show", null, IsHeader: true),
+        }.Concat(ListFilter.All.Select(f => new SheetItem(f.Label, f, IsChecked: Vm.ListFilter == f))).ToList());
         if (chosen is FileSortMode mode)
             Vm.SortMode = mode;
+        else if (chosen is ListFilter filter)
+            Vm.ListFilter = filter;
     }
 
     //---------------------------------------------------------------- opening

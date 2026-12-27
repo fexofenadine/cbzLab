@@ -176,6 +176,18 @@ public class MainViewModel : ViewModelBase
         }
     }
 
+    private ListFilter _listFilter = ListFilter.Everything;
+    public ListFilter ListFilter
+    {
+        get => _listFilter;
+        set
+        {
+            //a combo box can hand back null while its items change
+            if (SetProperty(ref _listFilter, value ?? ListFilter.Everything))
+                RefreshDisplayedFiles();
+        }
+    }
+
     private string _statusText = "Ready";
     public string StatusText
     {
@@ -599,8 +611,8 @@ public class MainViewModel : ViewModelBase
         UpdateStatus();
         //Modified-first reacts live to dirty state; Name/Series-Number deliberately don't
         //re-sort mid-edit (see RefreshDisplayedFiles) - IsDirty only flips once per edit, not per keystroke
-        if (_sortMode == FileSortMode.ModifiedFirst)
-            RefreshDisplayedFiles();
+        if (_sortMode == FileSortMode.ModifiedFirst || _listFilter != ListFilter.Everything)
+            RefreshDisplayedFiles(keepSelected: true);
     }
 
     private int _deferDepth;
@@ -631,7 +643,7 @@ public class MainViewModel : ViewModelBase
             owner._refreshPending = false;
             owner.UpdateStatus();
             if (owner._sortMode == FileSortMode.ModifiedFirst)
-                owner.RefreshDisplayedFiles();
+                owner.RefreshDisplayedFiles(keepSelected: true);
         }
     }
 
@@ -673,9 +685,16 @@ public class MainViewModel : ViewModelBase
 
     //recomputes DisplayedFiles: filter then sort, via Insert/Remove/Move only (never Clear)
     //so a bound ListView's selection survives the rebuild instead of looking like a full reset
-    private void RefreshDisplayedFiles()
+    //keepSelected: after an edit, so a book being filled in doesn't vanish from a "No series" list at the first letter
+    private void RefreshDisplayedFiles(bool keepSelected = false)
     {
         IEnumerable<ComicFileViewModel> query = OpenFiles;
+
+        if (_listFilter != ListFilter.Everything)
+        {
+            var selected = keepSelected ? SelectedFiles.ToHashSet() : new HashSet<ComicFileViewModel>();
+            query = query.Where(f => selected.Contains(f) || _listFilter.Shows(f, _validation));
+        }
 
         var filter = _fileFilterText.Trim();
         if (filter.Length > 0)

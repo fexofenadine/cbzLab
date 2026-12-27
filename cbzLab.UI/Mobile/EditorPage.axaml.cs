@@ -127,6 +127,8 @@ public partial class EditorPage : UserControl
 
     private async void OnSave(object? sender, RoutedEventArgs e) => await Actions.SaveAsync();
 
+    private async void OnCoverTapped(object? sender, TappedEventArgs e) => await Actions.ShowCoverAsync(Vm.CurrentFile);
+
     private async void OnComicVine(object? sender, RoutedEventArgs e) => await Actions.SearchComicVineAsync();
 
     private void BuildMenu(MenuFlyout menu)
@@ -149,10 +151,12 @@ public partial class EditorPage : UserControl
         menu.Items.Add(new Separator());
         menu.Items.Add(MobileMenu.Item("Guess from filename", Actions.GuessFromFilename, any));
         menu.Items.Add(MobileMenu.Item("Count pages", Actions.AutoPageCountAsync, any));
+        menu.Items.Add(MobileMenu.Item("Number in sequence", Actions.NumberInSequenceAsync, any));
         menu.Items.Add(MobileMenu.Item("Extract publisher and year from summary", Actions.ExtractSummaryHeaderAsync, any));
         menu.Items.Add(MobileMenu.Item("Copy ComicInfo.xml", Actions.CopyXmlAsync, single));
         menu.Items.Add(MobileMenu.Item("Paste ComicInfo.xml", Actions.PasteXmlAsync, single));
         menu.Items.Add(new Separator());
         menu.Items.Add(MobileMenu.Item("Trim branding footers", Actions.TrimFootersAsync, single));
+        menu.Items.Add(MobileMenu.Item("Compact archive", Actions.CompactAsync, any));
     }
 }

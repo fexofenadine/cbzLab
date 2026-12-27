@@ -1,0 +1,17 @@
+<dlg:DialogBase xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:dlg="using:cbzLab.Dialogs"
+                x:Class="cbzLab.Dialogs.CoverDialog"
+                FullScreenOnPhone="True">
+
+    <Grid RowDefinitions="*,Auto" Margin="20,12,20,12">
+        <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled">
+            <Image x:Name="CoverImage" Tapped="OnImageTapped" RenderOptions.BitmapInterpolationMode="HighQuality" />
+        </ScrollViewer>
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+            <TextBlock x:Name="InfoText" Opacity="0.7" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <Button Grid.Column="1" Content="Close" Click="OnClose" IsDefault="True" />
+        </Grid>
+    </Grid>
+
+</dlg:DialogBase>
