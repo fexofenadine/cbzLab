@@ -2,11 +2,8 @@
 
 # Changelog
 
-> Covers **cbzLab**, the Avalonia rewrite - the current, actively developed
-> version, cross-platform on Windows/Linux/macOS. The archived WinUI 3
-> version's own history (`cbzLab.winui3/`, see
-> [`cbzLab.winui3/ARCHIVED.md`](cbzLab.winui3/ARCHIVED.md)) follows below it,
-> kept for the record.
+> cbzLab was rewritten for Windows and Linux in 2.0.0. The history of the original,
+> Windows-only WinUI 3 version follows below it.
 
 ## cbzLab (Avalonia)
 
@@ -605,10 +602,10 @@ theming - plus a batch of features the WinUI version never had:
   the same bug the WinUI version hit and fixed, reintroduced by the port and
   caught again here.
 
-## cbzLab.winui3 (archived WinUI 3 version)
+## The original WinUI 3 version
 
-> Windows-only, no longer developed - see
-> [`cbzLab.winui3/ARCHIVED.md`](cbzLab.winui3/ARCHIVED.md). Kept for history.
+> Windows-only and no longer developed. Its source is in the `cbzLab.winui3` folder of
+> [the 3.4.0 tag](https://github.com/fexofenadine/cbzLab/tree/v3.4.0/cbzLab.winui3).
 
 ### 0.1.48 - 15/08/2026
 

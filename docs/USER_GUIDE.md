@@ -2,11 +2,6 @@
 
 # Using cbzLab
 
-> Describes **cbzLab**, the current Avalonia app (`cbzLab/`). The workflow below
-> also matches the archived WinUI 3 version (`cbzLab.winui3/`, see
-> [`cbzLab.winui3/ARCHIVED.md`](../cbzLab.winui3/ARCHIVED.md)) menu-for-menu,
-> unless noted otherwise elsewhere in this guide.
-
 ## Opening files
 
 - **File → Open** (Ctrl+O), the toolbar button, or pass paths on the command line:

@@ -4,8 +4,7 @@
     <!--a plain tfm with no windows-specific suffix: windows and linux desktop from one build-->
     <!--WinExe, not Exe: plain Exe allocates a console window on Windows (the
         blank/black window that stayed open behind the GUI for the whole
-        session), matching a real bug rather than a testing artifact - the
-        winui original's own csproj already uses WinExe for the same reason.
+        session), matching a real bug rather than a testing artifact.
         WinExe is a Windows PE-subsystem concept with no meaning on Linux, so
         this stays a no-op there rather than breaking cross-platform builds.-->
     <OutputType>WinExe</OutputType>
@@ -14,20 +13,13 @@
     <AssemblyName>cbzLab</AssemblyName>
     <!--Win32 PE resource icon (Explorer/taskbar) - Windows-only concept, harmless no-op on Linux.
         Window/titlebar icon is set separately in code (MainWindow.LoadWindowIcon) since Avalonia
-        windows don't inherit this automatically the way WinUI 3 windows do.-->
+        windows don't inherit this automatically.-->
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <!--2.0.0: parity with the winui original reached, beta tag dropped. This project itself
-        was renamed from cbzLab.Avalonia/ to cbzLab/ once the winui original moved to
-        cbzLab.winui3/ (see cbzLab.winui3/ARCHIVED.md) - this is now the primary and only
-        actively developed version. Since 2.2.0 the Version property below is the only place the version is
-        written: the title bar, About box and update check all read it from the built app
-        (cbzLab.Core's AppVersion).
-        2.0.1: the rename above, plus a verified SharpCompress bump and first-ever
-        confirmed macOS publish - also the first release actually cut via release.yml
-        rather than by hand.-->
+    <!--the only place the version is written: the title bar, About box and update check all read it
+        from the built app (cbzLab.Core's AppVersion), and the android app takes it from here-->
     <Version>3.4.0</Version>
     <AssemblyVersion>3.0.0.0</AssemblyVersion>
     <FileVersion>3.0.0.0</FileVersion>
@@ -45,12 +37,9 @@
       default Debug config fast and framework-dependent while Release
       publishes still get the single-file bundle below.-->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
-    <!--matches cbzLab.winui3/cbzLab.csproj's own publish settings, so `dotnet publish -c
-        Release` needs no extra flags on the command line either - the winui
-        original already carries the same reasoning in its own (longer)
-        comment on these same three properties. IncludeNativeLibrariesForSelfExtract
-        bundles Avalonia's native deps (Skia/HarfBuzz/ANGLE) into the single
-        exe instead of leaving them as loose DLLs beside it.-->
+    <!--here rather than on the command line, so `dotnet publish -c Release` needs no extra flags.
+        IncludeNativeLibrariesForSelfExtract bundles Avalonia's native deps (Skia/HarfBuzz/ANGLE)
+        into the single exe instead of leaving them as loose DLLs beside it.-->
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
@@ -100,8 +89,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!--ported schema.json/themes.json/theme files, same seeding pattern as
-        cbzLab.winui3/cbzLab.csproj - see cbzLab.Core/Services/SettingsService.cs SeedBundledAssets()-->
+    <!--schema.json, themes.json and the theme files, copied to the user's folder on first run:
+        see cbzLab.Core/Services/SettingsService.cs SeedBundledAssets()-->
     <Content Include="Assets\**">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
@@ -112,8 +101,7 @@
       itself is a "native library" IncludeNativeLibrariesForSelfExtract
       already bundles into the exe above, but its .pdb isn't covered by
       that flag and would otherwise stay loose. cbzLab.pdb (this project's
-      own, small) is left alone - matches the winui original, which ships
-      exactly one pdb for the same debugging reason.-->
+      own, small) is left alone, for debugging.-->
   <Target Name="RemoveThirdPartyNativePdbsFromPublish" AfterTargets="ComputeFilesToPublish">
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"

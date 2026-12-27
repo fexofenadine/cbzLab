@@ -200,24 +200,3 @@ A few things worth knowing before changing this code:
   e.g. Issue #/Count/Volume) → the normal widget-type switch (entry/text/
   combo). Follow this same order for any new composite field, or it'll fall
   through to the wrong template.
-
-## Building the archived WinUI 3 version
-
-The original Windows-only WinUI 3 version is no longer developed, but its
-source is kept at `cbzLab.winui3/` for history - see
-[`cbzLab.winui3/ARCHIVED.md`](../cbzLab.winui3/ARCHIVED.md). It needs Visual
-Studio 2022 with the WinUI application development workload (or .NET desktop
-development + the Windows App SDK C# templates and a Windows 11 SDK), and is
-no longer part of `cbzLab.sln` - open `cbzLab.winui3/cbzLab.csproj` directly.
-Publish with:
-
-```powershell
-dotnet publish cbzLab.winui3/cbzLab.csproj -c Release -r win-x64 --self-contained true
-```
-
-Output lands in
-`cbzLab.winui3/bin/x64/Release/net8.0-windows10.0.19041.0/win-x64/publish/`,
-alongside a handful of native Windows App SDK files
-(`Microsoft.ui.xaml.dll`, `DWriteCore.dll`, the WindowsAppRuntime bootstrapper,
-`resources.pri`) that the OS loads directly and can't be folded into the exe -
-true of any unpackaged WinUI 3 app, not specific to this project.

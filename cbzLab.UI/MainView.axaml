@@ -43,11 +43,9 @@
             <Menu x:Name="MainMenu" Grid.Row="0">
                 <MenuItem Header="_File" SubmenuOpened="OnFileMenuOpened">
                     <MenuItem Header="Open…" Click="OnOpen" HotKey="Ctrl+O" />
-                    <MenuItem x:Name="OpenFolderItem" Header="Open Folder…" Click="OnOpenFolder" HotKey="Ctrl+Shift+O" />
+                    <MenuItem Header="Open Folder…" Click="OnOpenFolder" HotKey="Ctrl+Shift+O" />
                     <MenuItem x:Name="SubfoldersItem" Header="Include Subfolders" ToggleType="CheckBox" Click="OnToggleSubfolders"
                               ToolTip.Tip="Whether Open Folder, and a folder dropped on the window, look inside subfolders too" />
-                    <MenuItem x:Name="OpenExternalItem" Header="Open with Another File Manager…" Click="OnOpenExternal" IsVisible="False" />
-                    <MenuItem x:Name="OpenFolderExternalItem" Header="Open Folder with Another File Manager…" Click="OnOpenFolderExternal" IsVisible="False" />
                     <!--populated via RecentMenu.Items in code, see BuildRecentMenu-->
                     <MenuItem x:Name="RecentMenu" Header="Open Recent" />
                     <Separator />
@@ -99,7 +97,7 @@
                     <MenuItem Header="Paste ComicInfo.xml" Click="OnPasteXml" />
                     <Separator />
                     <MenuItem Header="Find &amp; Replace…" Click="OnFindReplace" />
-                    <MenuItem x:Name="RenameFilesItem" Header="Rename Files from Metadata…" Click="OnRenameFiles" />
+                    <MenuItem Header="Rename Files from Metadata…" Click="OnRenameFiles" />
                     <MenuItem Header="Validate All Open Files…" Click="OnValidateAll" />
                     <Separator />
                     <MenuItem Header="Combine Archives…" Click="OnCombineArchives" />
@@ -140,13 +138,10 @@
             <Grid x:Name="SplitGrid" Grid.Row="2" ColumnDefinitions="260,Auto,*" IsVisible="{Binding !IsGridViewActive}">
 
                 <!--ThListBg is a real, separate theme key from ThBg, not just a duplicate-->
-                <Grid x:Name="ListPane" Grid.Column="0" RowDefinitions="Auto,Auto,*,Auto,Auto" Background="{DynamicResource ThListBg}">
+                <Grid x:Name="ListPane" Grid.Column="0" RowDefinitions="Auto,Auto,*,Auto" Background="{DynamicResource ThListBg}">
                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
                         <TextBlock Text="OPEN FILES" FontSize="11" FontWeight="SemiBold"
                                    Opacity="0.6" Margin="4,8,4,4" VerticalAlignment="Center" />
-                        <!--touch only: the visible way into selecting several books (long press does the same)-->
-                        <Button x:Name="SelectModeButton" Grid.Column="1" Content="Select" IsVisible="False"
-                                Margin="0,4,4,0" Click="OnSelectModeButton" />
                     </Grid>
 
                     <!--separate from the field-search box below, which only searches the currently open file(s)-->
@@ -178,8 +173,8 @@
                                 <MenuItem Header="Remove from List" Click="OnRemove" />
                                 <Separator />
                                 <MenuItem Header="Copy Fields to Rest of Selection" Click="OnCopyFieldsToSelection" />
-                                <Separator x:Name="OpenContainingSeparator" />
-                                <MenuItem x:Name="OpenContainingItem" Header="Open Containing Folder" Click="OnOpenContainingFolder" />
+                                <Separator />
+                                <MenuItem Header="Open Containing Folder" Click="OnOpenContainingFolder" />
                             </ContextMenu>
                         </ListBox.ContextMenu>
                         <!--AutomationProperties.Name must be set on the generated ListBoxItem container, not the DataTemplate content-->
@@ -241,10 +236,6 @@
                         </StackPanel>
                     </Border>
 
-                    <!--selection mode (touch): opens the editor for what's been picked-->
-                    <Button x:Name="EditSelectionButton" Grid.Row="4" Classes="accent" IsVisible="False" Margin="8"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                            Click="OnEditSelection" />
                 </Grid>
 
                 <GridSplitter x:Name="PaneSplitter" Grid.Column="1" Width="1" Background="{DynamicResource ThSep}" />
@@ -254,7 +245,7 @@
                     <Border Grid.Row="0" Padding="16,12" BorderBrush="{DynamicResource ThSep}"
                             BorderThickness="0,0,0,1">
                         <Border.IsVisible>
-                            <!--the cover header goes on a short screen (a phone on its side), where the fields need the height-->
+                            <!--the cover header goes in a very short window, where the fields need the height-->
                             <MultiBinding Converter="{x:Static BoolConverters.And}">
                                 <Binding Path="IsSingleFileMode" />
                                 <Binding Path="!IsCompactHeight" />
@@ -289,7 +280,7 @@
 
                     <!--filters VisibleFields within the current file; distinct from FileFilterBox, which filters the sidebar list-->
                     <Grid x:Name="EditorSearchRow" Grid.Row="2" ColumnDefinitions="Auto,*" Margin="16,8,16,0">
-                        <!--only on a narrow screen, where the editor replaces the file list instead of sitting beside it-->
+                        <!--in a narrow window, where the editor replaces the file list, or after coming from the grid-->
                         <Button x:Name="BackToListButton" Grid.Column="0" Content="‹ Books" Height="32" Margin="0,0,8,0"
                                 IsVisible="False" Click="OnBackToList" />
                         <TextBox Grid.Column="1" x:Name="SearchBox" Padding="10,4" Height="32"
@@ -335,7 +326,7 @@
             </Grid>
 
             <!--dirty-indicator/Size/Modified columns are fixed (see FixedGridColumnCount); the rest come from AppSettings.GridColumns, built in RebuildGridColumns-->
-            <DataGrid Grid.Row="2" x:Name="ComicsGrid" SelectionChanged="OnGridSelectionChanged"
+            <DataGrid Grid.Row="2" x:Name="ComicsGrid"
                       ItemsSource="{Binding DisplayedFiles}"
                       IsReadOnly="True"
                       AutoGenerateColumns="False"
@@ -344,16 +335,6 @@
                       ContextRequested="OnGridContextRequested"
                       Margin="16,10,16,16">
                 <DataGrid.Columns>
-                    <!--touch only: ticking a row is the stand-in for ctrl-click, which a finger doesn't have-->
-                    <DataGridTemplateColumn Header="" Width="56" CanUserSort="False" IsVisible="False">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate x:DataType="vm:ComicFileViewModel">
-                                <CheckBox HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0"
-                                          IsChecked="{Binding $parent[DataGridRow].IsSelected, Mode=OneWay}"
-                                          Click="OnGridRowCheckClick" />
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
                     <DataGridTemplateColumn Header="" Width="32" CanUserSort="False">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate x:DataType="vm:ComicFileViewModel">
@@ -374,10 +355,6 @@
                     </ContextMenu>
                 </DataGrid.ContextMenu>
             </DataGrid>
-
-            <!--touch only: opens the ticked books in the editor-->
-            <Button x:Name="GridEditButton" Grid.Row="2" Classes="accent" IsVisible="False" HorizontalAlignment="Right"
-                    VerticalAlignment="Bottom" Margin="0,0,28,28" Padding="20,0" Click="OnGridEditSelection" />
 
             <Border x:Name="StatusBar" Grid.Row="3" Background="{DynamicResource ThBg2}"
                     BorderBrush="{DynamicResource ThSep}" BorderThickness="0,1,0,0">

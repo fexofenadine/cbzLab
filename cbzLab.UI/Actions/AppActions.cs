@@ -56,7 +56,7 @@ public sealed partial class AppActions
     {
         Owner = owner;
 
-        //same construction order as App.xaml.cs in the winui project
+        //each takes the ones before it, so the order matters
         Log = new LogService();
         Settings = new SettingsService(Log);
         Schema = new SchemaService(Settings, Log);

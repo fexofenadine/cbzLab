@@ -56,7 +56,7 @@ public partial class MainWindow : Window
         }
     }
 
-    //loose sanity bounds, not real multi-monitor awareness - same thresholds as the winui original
+    //loose sanity bounds, not real multi-monitor awareness
     private void RestoreWindowGeometry()
     {
         var s = View.Settings.Settings;

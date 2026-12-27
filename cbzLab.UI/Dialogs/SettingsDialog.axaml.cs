@@ -9,6 +9,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Platform.Storage;
+using cbzLab.Models;
 using cbzLab.Services;
 
 namespace cbzLab.Dialogs;
@@ -75,7 +76,7 @@ public partial class SettingsDialog : DialogBase
         ColoursHint.IsVisible = ColoursCombo.SelectedIndex == 0;
     }
 
-    private void Populate(AppSettingsSnapshot s)
+    private void Populate(AppSettings s)
     {
         _populating = true;
         try
@@ -88,7 +89,7 @@ public partial class SettingsDialog : DialogBase
         }
     }
 
-    private void Fill(AppSettingsSnapshot s)
+    private void Fill(AppSettings s)
     {
         ThemeCombo.Items.Clear();
         ColoursCombo.SelectedIndex = s.AndroidColours == "theme" ? 1 : 0;
@@ -338,7 +339,7 @@ public partial class SettingsDialog : DialogBase
                 await source.CopyToAsync(backup);
             backup.Position = 0;
             var skipped = _settings!.ImportBackup(backup);
-            Populate(new AppSettingsSnapshot(_settings.Settings));
+            Populate(_settings.Settings);
             BackupStatus.Text = "Imported - restart cbzLab for theme and schema changes to fully take effect."
                 + (skipped == 0 ? "" : $" {skipped} file(s) pointing outside the settings folder were ignored.");
         }
@@ -399,7 +400,7 @@ public partial class SettingsDialog : DialogBase
             _instant = instant, _applied = applied, CloseIsBack = instant,
         };
         var s = settings.Settings;
-        dlg.Populate(new AppSettingsSnapshot(s));
+        dlg.Populate(s);
         if (instant)
         {
             dlg.SaveButton.IsVisible = dlg.CancelButton.IsVisible = false;
@@ -423,25 +424,5 @@ public partial class SettingsDialog : DialogBase
         //on android this also catches a typed box still focused when settings was left
         dlg.WriteBack(trimRecentFiles: true);
         return (true, false);
-    }
-}
-
-//read-only snapshot so Populate() doesn't hold a live mutable settings reference
-internal readonly record struct AppSettingsSnapshot(
-    string Theme, double EditorFontSize, string EditorFontFamily, string CoverSource, bool EditorFieldsFillWidth,
-    bool RememberLastTab, bool CompactDensity, bool ShowAllFieldsDefault, bool ShowExtraFieldsDefault,
-    string DefaultSaveFormat, bool ConfirmBatchSave, bool AutoPageCount, int MaxRecentFiles,
-    bool AutoSelectFirstOnOpen, bool ClearFilterOnOpen, string LiveValidationMode, int MaxRecentValues,
-    string RarToolPath, bool ComicVineEnabled, string ComicVineApiKey, bool ComicVineAlwaysReview,
-    bool CheckForUpdatesOnStartup, bool AutoUpdateEnabled, string AndroidColours, bool ToolbarIcons)
-{
-    public AppSettingsSnapshot(Models.AppSettings s) : this(
-        s.Theme, s.EditorFontSize, s.EditorFontFamily, s.CoverSource, s.EditorFieldsFillWidth,
-        s.RememberLastTab, s.CompactDensity, s.ShowAllFieldsDefault, s.ShowExtraFieldsDefault,
-        s.DefaultSaveFormat, s.ConfirmBatchSave, s.AutoPageCount, s.MaxRecentFiles,
-        s.AutoSelectFirstOnOpen, s.ClearFilterOnOpen, s.LiveValidationMode, s.MaxRecentValues,
-        s.RarToolPath, s.ComicVineEnabled, s.ComicVineApiKey, s.ComicVineAlwaysReview,
-        s.CheckForUpdatesOnStartup, s.AutoUpdateEnabled, s.AndroidColours, s.ToolbarIcons)
-    {
     }
 }

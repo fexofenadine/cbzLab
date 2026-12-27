@@ -42,12 +42,12 @@ public class FooterTrimService
     private const int MaxBand = 400;
 
     private readonly LogService _log;
-    private readonly HashSet<string> _imageExtensions;
+    private readonly IEnumerable<string> _imageExtensions;
 
     public FooterTrimService(LogService log, IEnumerable<string> imageExtensions)
     {
         _log = log;
-        _imageExtensions = new HashSet<string>(imageExtensions, StringComparer.OrdinalIgnoreCase);
+        _imageExtensions = imageExtensions;
     }
 
     //per-page row census, cheap enough to keep for every page (a few KB each) so the whole scan
@@ -378,6 +378,5 @@ public class FooterTrimService
         }
     }
 
-    private bool IsImage(string fileName) =>
-        _imageExtensions.Contains(Path.GetExtension(fileName).ToLowerInvariant());
+    private bool IsImage(string fileName) => ArchiveEntries.IsImage(fileName, _imageExtensions);
 }

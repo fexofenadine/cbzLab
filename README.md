@@ -23,12 +23,6 @@ installer, no store. (Avalonia itself also runs on macOS, but the project doesn'
 ship a macOS release - see [Building from source](#documentation) if you want
 one.)
 
-> **Note:** an earlier WinUI 3 / Windows-only version of cbzLab lives under
-> `cbzLab.winui3/` and is now archived - see
-> [`cbzLab.winui3/ARCHIVED.md`](cbzLab.winui3/ARCHIVED.md). All active development
-> is in `cbzLab/` (the Avalonia rewrite - it took over the plain `cbzLab` name once
-> it reached parity and the WinUI original moved aside).
-
 <p>
   <img src="docs/screenshots/editor-solarized-dark.png" width="49%" alt="cbzLab's editor, Solarized Dark theme">
   <img src="docs/screenshots/gridview-synthwave-dark.png" width="49%" alt="cbzLab's grid view, Synthwave Dark theme">
@@ -49,18 +43,14 @@ rebuilt automatically from these same files whenever they change:
 - **[Building from source](https://fexofenadine.github.io/cbzLab/building.html)** -
   environment setup, publishing a distributable executable, and the project layout
   for the current Avalonia app (just the .NET 10 SDK - no Visual Studio or
-  platform-specific workload needed), plus a short pointer to building the
-  archived WinUI version at the bottom.
+  platform-specific workload needed).
 - **[User guide](https://fexofenadine.github.io/cbzLab/guide.html)** - opening files,
   the editor, batch editing, grid view, saving, ComicVine lookup, settings and themes.
-  The workflow is the same in the Avalonia version; menu/dialog wording matches
-  unless noted.
 - **Android** - the same editor for phones and tablets; install the `-android-arm64.apk` from the
   releases page (`-android-arm.apk` on an older 32-bit phone, `-android-x64.apk` on an x86 device). The [user guide](https://fexofenadine.github.io/cbzLab/guide.html) has a section on
   how it differs from the desktop app.
 - **[Changelog](https://fexofenadine.github.io/cbzLab/changelog.html)** - version
-  history for the current Avalonia app, plus the archived WinUI version's history
-  below it.
+  history, back to the first Windows-only releases.
 
 ## Quick start
 

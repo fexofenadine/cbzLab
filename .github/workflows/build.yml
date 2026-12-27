@@ -9,10 +9,6 @@ on:
 jobs:
   build:
     strategy:
-      #the old x64/ARM64 Platform matrix only meant anything for the now-archived
-      #WinUI project (Platform-based RID switching, now at cbzLab.winui3/). cbzLab.sln
-      #now only holds cbzLab (plain AnyCPU, no Platform property) and its test project -
-      #an OS matrix is the meaningful axis now that the app is actually cross-platform
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]

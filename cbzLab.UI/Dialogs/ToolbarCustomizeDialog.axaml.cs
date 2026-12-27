@@ -18,7 +18,7 @@ public partial class ToolbarCustomizeDialog : DialogBase
         public bool Enabled;
     }
 
-    private IReadOnlyList<(string Id, string Label, int Group)> _catalog = System.Array.Empty<(string, string, int)>();
+    private IReadOnlyList<MainView.ToolbarItem> _catalog = System.Array.Empty<MainView.ToolbarItem>();
     private readonly List<RowState> _rows = new();
     private List<string>? _result;
 
@@ -27,7 +27,7 @@ public partial class ToolbarCustomizeDialog : DialogBase
         InitializeComponent();
     }
 
-    private void Populate(List<string> currentIds, IReadOnlyList<(string Id, string Label, int Group)> catalog)
+    private void Populate(List<string> currentIds, IReadOnlyList<MainView.ToolbarItem> catalog)
     {
         _catalog = catalog;
 
@@ -112,8 +112,8 @@ public partial class ToolbarCustomizeDialog : DialogBase
         Close();
     }
 
-    public static async Task<List<string>?> ShowAsync(
-        Visual owner, List<string> currentIds, IReadOnlyList<(string Id, string Label, int Group)> catalog)
+    internal static async Task<List<string>?> ShowAsync(
+        Visual owner, List<string> currentIds, IReadOnlyList<MainView.ToolbarItem> catalog)
     {
         var dlg = new ToolbarCustomizeDialog();
         dlg.Populate(currentIds, catalog);

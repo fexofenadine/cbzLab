@@ -5,6 +5,9 @@ namespace cbzLab.Services;
 //what every service that reads or rewrites archive entries shares
 internal static class ArchiveEntries
 {
+    public static bool IsImage(string fileName, IEnumerable<string> imageExtensions) =>
+        imageExtensions.Contains(Path.GetExtension(fileName), StringComparer.OrdinalIgnoreCase);
+
     public const string ComicInfoName = "ComicInfo.xml";
 
     //matched on the file name alone, so a ComicInfo.xml inside a folder still counts

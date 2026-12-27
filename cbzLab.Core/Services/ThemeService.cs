@@ -10,8 +10,8 @@ namespace cbzLab.Services;
 /// app's own DynamicResource-bound styles and a curated set of overridden
 /// Avalonia FluentTheme resource keys point at, so changing a theme repaints
 /// everything live with no dictionary replace needed. ListBox/DataGrid
-/// selection highlight has no separately-named FluentTheme override (unlike
-/// WinUI's ListViewItem*), so that's themed by overriding the accent colour
+/// selection highlight has no separately-named FluentTheme override,
+/// so that's themed by overriding the accent colour
 /// itself instead, which those controls' templates reference directly.
 /// </summary>
 public class ThemeService

@@ -59,8 +59,6 @@ public class SchemaService
         LoadExtraSchema();
     }
 
-    public bool IsKnownTag(string tag) => _byTag.ContainsKey(tag);
-
     public FieldDefinition? GetField(string tag) => _byTag.TryGetValue(tag, out var f) ? f : null;
 
     public string TabFor(FieldDefinition field) =>

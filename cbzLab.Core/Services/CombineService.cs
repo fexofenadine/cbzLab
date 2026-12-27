@@ -26,12 +26,12 @@ public record CombineOutcome(string OutputPath, int TotalPages, int SourceCount)
 public class CombineService
 {
     private readonly LogService _log;
-    private readonly HashSet<string> _imageExtensions;
+    private readonly IEnumerable<string> _imageExtensions;
 
     public CombineService(LogService log, IEnumerable<string> imageExtensions)
     {
         _log = log;
-        _imageExtensions = new HashSet<string>(imageExtensions, StringComparer.OrdinalIgnoreCase);
+        _imageExtensions = imageExtensions;
     }
 
     private record ExtractedPage(string RelativeKey, string FilePath);
@@ -244,8 +244,7 @@ public class CombineService
 
     //---------------------------------------------------------------- helpers
 
-    private bool IsImage(string fileName) =>
-        _imageExtensions.Contains(Path.GetExtension(fileName).ToLowerInvariant());
+    private bool IsImage(string fileName) => ArchiveEntries.IsImage(fileName, _imageExtensions);
 
     private static bool SamePath(string a, string b)
     {

@@ -386,11 +386,7 @@ public class ArchiveService
             || name.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase);
     }
 
-    private bool IsImage(string fileName)
-    {
-        var ext = Path.GetExtension(fileName).ToLowerInvariant();
-        return _schema.Constraints.ImageExtensions.Contains(ext);
-    }
+    private bool IsImage(string fileName) => ArchiveEntries.IsImage(fileName, _schema.Constraints.ImageExtensions);
 
     //---------------------------------------------------------------- saving
 

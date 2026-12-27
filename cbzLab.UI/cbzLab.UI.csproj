@@ -28,6 +28,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="cbzLab.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\cbzLab.Core\cbzLab.Core.csproj" />
   </ItemGroup>
 

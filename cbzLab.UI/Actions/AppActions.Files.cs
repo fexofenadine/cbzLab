@@ -347,7 +347,7 @@ public sealed partial class AppActions
                             unreadableXml.Add(ArchiveStorage.Current.Name(path));
                         var file = new ComicFileViewModel(path, result.Format, result.ComicInfoXml,
                             values, result.ImagePageCount);
-                        //seeded into the baseline, like the winui original, so filling an empty Page
+                        //seeded into the baseline, so filling an empty Page
                         //Count on open never marks a file unsaved by itself - it's written along with
                         //the next real edit
                         if (autoPageCount && result.ImagePageCount > 0 && file.GetValue("PageCount").Length == 0)

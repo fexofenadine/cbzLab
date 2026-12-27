@@ -145,11 +145,6 @@ public class AppSettings
     [JsonPropertyName("check_for_updates_on_startup")]
     public bool CheckForUpdatesOnStartup { get; set; }
 
-    //no longer used: an available update always offers to install, after a confirm. kept so older
-    //settings files still load and save unchanged
-    [JsonPropertyName("auto_update_enabled")]
-    public bool AutoUpdateEnabled { get; set; }
-
     //the last pattern used by Rename Files from Metadata
     [JsonPropertyName("rename_template")]
     public string RenameTemplate { get; set; } = Services.FileNameTemplate.Default;
