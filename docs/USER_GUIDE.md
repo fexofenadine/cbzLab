@@ -13,7 +13,7 @@
 - **Android** - see [cbzLab for Android](#cbzlab-for-android).
 
 With the [APT repository](https://fexofenadine.github.io/apt/) added once, cbzLab updates with the rest of
-your system (available from the first release after 3.4.0):
+your system:
 
 ```bash
 sudo curl -fsSLo /etc/apt/sources.list.d/fexofenadine.sources https://fexofenadine.github.io/apt/fexofenadine.sources

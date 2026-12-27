@@ -60,7 +60,7 @@ rebuilt automatically from these same files whenever they change:
 
 - **Windows:** run the `.exe` from the [latest release](../../releases/latest).
 - **Debian, Ubuntu and Mint:** add the [APT repository](https://fexofenadine.github.io/apt/), and cbzLab
-  updates with the rest of your system (from the first release after 3.4.0):
+  updates with the rest of your system:
 
   ```bash
   sudo curl -fsSLo /etc/apt/sources.list.d/fexofenadine.sources https://fexofenadine.github.io/apt/fexofenadine.sources

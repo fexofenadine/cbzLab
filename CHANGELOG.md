@@ -7,7 +7,7 @@
 
 ## cbzLab (Avalonia)
 
-### Unreleased
+### 3.5.0 - 27/12/2026
 
 - **Edits made during a save are no longer lost.** Anything typed while a slow save was running was
   marked as saved without being written; it now stays an unsaved edit. A second save can't start until
