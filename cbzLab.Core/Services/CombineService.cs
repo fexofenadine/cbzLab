@@ -17,9 +17,9 @@ public record CombineOutcome(string OutputPath, int TotalPages, int SourceCount)
 /// <summary>
 /// Joins several archives into one new CBZ: every source's pages in the given order, renumbered
 /// into one continuous sequence, plus the first source's ComicInfo.xml. Built for reassembling a
-/// TPB that was released split across several files.
+/// TPB that was released split across several files; also removes and reorders one book's pages.
 ///
-/// This is the one place the app writes page images - and it only ever writes a NEW archive, copying
+/// This and <see cref="FooterTrimService"/> are where the app writes page images. This one only ever writes a NEW archive, copying
 /// page bytes through verbatim without decoding or re-encoding them. Source archives are opened
 /// read-only and never modified: page images are never altered in place.
 /// </summary>
@@ -99,6 +99,39 @@ public class CombineService
         }
     }
 
+    /// <summary>
+    /// Writes a new CBZ holding just the pages in <paramref name="keys"/>, in that order. They keep their
+    /// names unless the order no longer follows from them, in which case they're numbered afresh.
+    /// </summary>
+    public void Rearrange(string sourcePath, string destPath, IReadOnlyList<string> keys, byte[]? xml,
+        CancellationToken ct = default)
+    {
+        if (keys.Count == 0)
+            throw new ArgumentException("At least one page has to be kept.");
+        if (SamePath(sourcePath, destPath))
+            throw new ArgumentException("The new book must be written to a different file than the original.");
+
+        var workDir = Path.Combine(Path.GetTempPath(), "cbzLab-pages-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(workDir);
+        try
+        {
+            var found = new Dictionary<string, ExtractedPage>(StringComparer.Ordinal);
+            foreach (var page in ExtractImages(sourcePath, workDir, wantXml: false, out _, ct))
+                found[page.RelativeKey] = page;
+            var pages = keys.Select(k => found.TryGetValue(k.Replace('\\', '/'), out var page) ? page
+                : throw new InvalidOperationException($"The page '{k}' is no longer in the book.")).ToList();
+
+            var inOrder = keys.Order(Comparer<string>.Create(ArchiveService.NaturalCompare)).ToList();
+            var naming = inOrder.SequenceEqual(keys) ? null : DetectNaming(inOrder, keys.Count);
+            WriteCombined(new List<List<ExtractedPage>> { pages }, xml, naming, destPath, ct);
+            _log.Info($"Wrote {pages.Count} pages of '{sourcePath}' into '{destPath}'");
+        }
+        finally
+        {
+            ArchiveEntries.TryDeleteDir(workDir, _log);
+        }
+    }
+
     private List<ExtractedPage> ExtractImages(
         string archivePath, string destDir, bool wantXml, out byte[]? xml, CancellationToken ct)
     {
@@ -149,7 +182,7 @@ public class CombineService
     }
 
     private void WriteCombined(
-        List<List<ExtractedPage>> books, byte[]? xml, PageNaming naming, string destPath, CancellationToken ct)
+        List<List<ExtractedPage>> books, byte[]? xml, PageNaming? naming, string destPath, CancellationToken ct)
     {
         var tempPath = ArchiveEntries.TempFor(destPath);
         try
@@ -157,14 +190,14 @@ public class CombineService
             using (var outStream = File.Create(tempPath))
             using (var zip = new ZipArchive(outStream, ZipArchiveMode.Create))
             {
-                var index = naming.StartIndex;
+                var index = naming?.StartIndex ?? 0;
                 foreach (var page in books.SelectMany(book => book))
                 {
                     ct.ThrowIfCancellationRequested();
 
                     //each page keeps its own extension: a jpg renamed .png is still a jpg, and
                     //readers trust the extension. Only the numbering is unified.
-                    var entryName = naming.NameFor(index, Path.GetExtension(page.RelativeKey));
+                    var entryName = naming is null ? page.RelativeKey : naming.NameFor(index, Path.GetExtension(page.RelativeKey));
                     var entry = zip.CreateEntry(entryName, CompressionLevel.NoCompression);
                     using (var source = File.OpenRead(page.FilePath))
                     using (var target = entry.Open())

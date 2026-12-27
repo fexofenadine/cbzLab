@@ -48,6 +48,8 @@
                               ToolTip.Tip="Whether Open Folder, and a folder dropped on the window, look inside subfolders too" />
                     <!--populated via RecentMenu.Items in code, see BuildRecentMenu-->
                     <MenuItem x:Name="RecentMenu" Header="Open Recent" />
+                    <!--filled by BuildLibraryMenu-->
+                    <MenuItem x:Name="LibraryMenu" Header="Library Folders" />
                     <Separator />
                     <MenuItem Header="Save" Click="OnSave" HotKey="Ctrl+S" />
                     <MenuItem Header="Save As…" Click="OnSaveAs" HotKey="Ctrl+Shift+S" />
@@ -109,6 +111,8 @@
                               ToolTip.Tip="Find open books with the same pages, or the same series and issue number" />
                     <Separator />
                     <MenuItem Header="Combine Archives…" Click="OnCombineArchives" />
+                    <MenuItem Header="Edit Pages…" Click="OnEditPages"
+                              ToolTip.Tip="Remove or reorder the selected book's pages, into a new file" />
                     <MenuItem Header="Trim Branding Footers…" Click="OnTrimFooters" />
                     <MenuItem Header="Convert CBR to CBZ…" Click="OnConvertToCbz"
                               ToolTip.Tip="Make a CBZ copy of each selected CBR, checked page by page against the original" />

@@ -119,6 +119,10 @@ public class AppSettings
     //whether Open Folder, and a folder dropped on the window, look inside subfolders too
     public bool OpenSubfolders { get; set; } = true;
 
+    //folders looked through again for new books by File > Library Folders
+    [JsonPropertyName("library_folders")]
+    public List<string> LibraryFolders { get; set; } = new();
+
     //ordered list of enabled toolbar item ids; full catalog is in MainWindow
     [JsonPropertyName("toolbar_buttons")]
     public List<string> ToolbarButtons { get; set; } = new()

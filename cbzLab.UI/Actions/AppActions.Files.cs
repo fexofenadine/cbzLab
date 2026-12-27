@@ -97,8 +97,15 @@ public sealed partial class AppActions
             await OpenFolderWithHostAsync(false);
             return;
         }
+        if (await PickFolderAsync("Open every archive in a folder") is { } root)
+            await OpenPathsAndFoldersAsync(new[] { root });
+    }
+
+    //null if nothing was picked, or what was can't be read as a folder (which has been said by then)
+    private async Task<string?> PickFolderAsync(string title)
+    {
         if (Top is not { } topLevel)
-            return;
+            return null;
 
         var startLocation = await StartFolderAsync(topLevel, Settings.Settings.LastOpenFolder, "last open folder");
 
@@ -107,7 +114,7 @@ public sealed partial class AppActions
         {
             picked = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
             {
-                Title = "Open every archive in a folder",
+                Title = title,
                 AllowMultiple = false,
                 SuggestedStartLocation = startLocation,
             });
@@ -116,25 +123,25 @@ public sealed partial class AppActions
         {
             Log.Error("Folder picker failed", ex);
             ViewModel.StatusText = $"Folder picker failed: {ex.Message}";
-            return;
+            return null;
         }
 
         if (picked.Count == 0)
-            return;
+            return null;
 
         if (ArchiveStorage.LocalPathOf(picked[0].Path) is not { } root)
         {
             await MessageDialog.ShowAsync(Owner, "Open Folder",
                 $"{Uri.UnescapeDataString(picked[0].Path.ToString())} can't be read as a folder. If it's a network "
                 + "share, open it in your file manager or mount it first, then try again.");
-            return;
+            return null;
         }
         if (root != Settings.Settings.LastOpenFolder && await Task.Run(() => System.IO.Directory.Exists(root)))
         {
             Settings.Settings.LastOpenFolder = root;
             Settings.Save();
         }
-        await OpenPathsAndFoldersAsync(new[] { root });
+        return root;
     }
 
     /// <summary>Opens a mix of books and folders, as dropped on the window or given on the command line.</summary>
@@ -157,10 +164,9 @@ public sealed partial class AppActions
         await OpenPathsAsync(books);
     }
 
-    //null when there's nothing to open: none found, cancelled, or declined
-    private async Task<List<string>?> ScanFoldersAsync(IReadOnlyList<string> folders)
+    //what's in the folders, having said which couldn't be read; null if cancelled
+    private async Task<(List<string> Found, List<string> Unreadable)?> ScanAsync(IReadOnlyList<string> folders)
     {
-        var where = string.Join("\n", folders);
         var subfolders = Settings.Settings.OpenSubfolders;
         var progress = new ProgressDialog("Looking for comic archives", 1);
         var latest = (Found: 0, Folder: folders[0]);
@@ -196,11 +202,20 @@ public sealed partial class AppActions
                 "Books in these were not looked for:\n\n" + string.Join("\n", unreadable.Take(15))
                 + (unreadable.Count > 15 ? $"\n...and {unreadable.Count - 15} more (all are in the log)" : ""));
         }
+        return (found, unreadable);
+    }
+
+    //null when there's nothing to open: none found, cancelled, or declined
+    private async Task<List<string>?> ScanFoldersAsync(IReadOnlyList<string> folders)
+    {
+        var where = string.Join("\n", folders);
+        if (await ScanAsync(folders) is not var (found, unreadable))
+            return null;
         if (found.Count == 0)
         {
             if (unreadable.Count == 0)
                 await MessageDialog.ShowAsync(Owner, "Open Folder", $"No cbz, cbr, zip or rar archives were found in:\n{where}"
-                    + (subfolders ? "" : "\n\nSubfolders weren't searched: Include Subfolders is off in the File menu."));
+                    + (Settings.Settings.OpenSubfolders ? "" : "\n\nSubfolders weren't searched: Include Subfolders is off in the File menu."));
             return null;
         }
 
@@ -212,6 +227,56 @@ public sealed partial class AppActions
             return null;
         }
         return found;
+    }
+
+    public async Task AddLibraryFolderAsync()
+    {
+        if (await PickFolderAsync("Add a folder to the library") is not { } root)
+            return;
+        var folders = Settings.Settings.LibraryFolders;
+        if (!folders.Contains(root, PathComparison.Comparer))
+        {
+            folders.Add(root);
+            Settings.Save();
+        }
+        await RescanLibraryAsync(new[] { root });
+    }
+
+    public void ForgetLibraryFolder(string folder)
+    {
+        Settings.Settings.LibraryFolders.RemoveAll(f => PathComparison.Same(f, folder));
+        Settings.Save();
+        ViewModel.StatusText = $"{folder} is no longer a library folder. Its books are still open and on disk.";
+    }
+
+    /// <summary>
+    /// Opens whatever is in the given library folders and not already open, and offers to drop open books
+    /// from there that have gone from the disk.
+    /// </summary>
+    public async Task RescanLibraryAsync(IReadOnlyList<string> folders)
+    {
+        if (folders.Count == 0 || await ScanAsync(folders) is not var (found, unreadable))
+            return;
+
+        var open = ViewModel.OpenFiles.Select(f => f.Path).ToHashSet(PathComparison.Comparer);
+        var fresh = found.Where(p => !open.Contains(p)).ToList();
+        await OpenPathsAsync(fresh);
+        ViewModel.StatusText = fresh.Count == 0
+            ? "No new books in the library"
+            : $"{fresh.Count} new book{(fresh.Count == 1 ? "" : "s")} opened from the library";
+
+        //a folder that couldn't be read says nothing about what has gone from it
+        if (unreadable.Count > 0)
+            return;
+        var listed = found.ToHashSet(PathComparison.Comparer);
+        var unlisted = ViewModel.OpenFiles.Where(f => !f.IsDirty && !listed.Contains(f.Path)
+            && folders.Any(root => PathComparison.IsWithin(root, f.Path))).ToList();
+        var gone = await Task.Run(() => unlisted.Where(f => !ArchiveStorage.Current.Exists(f.Path)).ToList());
+        if (gone.Count > 0 && await ConfirmDialog.ShowAsync(Owner, "Books no longer there",
+                $"{gone.Count} open book{(gone.Count == 1 ? " is" : "s are")} no longer on the disk:\n\n"
+                + string.Join("\n", gone.Take(15).Select(f => f.Path)) + (gone.Count > 15 ? $"\n...and {gone.Count - 15} more" : "")
+                + "\n\nIf the drive is only disconnected, choose Cancel.", "Remove from List"))
+            await RemoveAsync(gone);
     }
 
     public void ToggleOpenSubfolders()

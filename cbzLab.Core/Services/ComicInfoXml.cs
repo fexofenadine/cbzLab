@@ -243,6 +243,32 @@ public static class ComicInfoXml
     }
 
     /// <summary>
+    /// The same document for a book holding only the given pages of the old one (their old 0-based
+    /// indexes, in the new order): page entries follow their pages, and a removed page's entry goes.
+    /// </summary>
+    public static byte[] WithPages(byte[] xml, IReadOnlyList<int> oldIndexes)
+    {
+        var doc = LoadSafe(xml);
+        var pages = PageElements(doc.Root!).ToList();
+        if (pages.Count == 0)
+            return xml;
+
+        var parent = pages[0].Parent!;
+        var newIndex = oldIndexes.Select((old, now) => (old, now)).ToDictionary(p => p.old, p => p.now);
+        var kept = pages.Where(p => ImageIndex(p) is { } i && newIndex.ContainsKey(i))
+            .OrderBy(p => newIndex[ImageIndex(p)!.Value]).ToList();
+        foreach (var page in kept)
+            page.SetAttributeValue("Image", newIndex[ImageIndex(page)!.Value].ToString(System.Globalization.CultureInfo.InvariantCulture));
+        foreach (var page in pages)
+            page.Remove();
+        if (kept.Count > 0)
+            parent.Add(kept);
+        else if (!parent.HasElements)
+            parent.Remove();
+        return Serialise(doc);
+    }
+
+    /// <summary>
     /// The ComicInfo v2.0 schema's element sequence. The xsd declares these as an xs:sequence, so
     /// a strict reader can reject a file whose elements are out of order; new elements are placed
     /// by this list rather than appended after everything (including &lt;Pages&gt;).

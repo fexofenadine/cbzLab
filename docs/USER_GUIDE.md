@@ -9,6 +9,9 @@
 - CBZ/ZIP and CBR/RAR are both supported for reading. Mislabelled files (a RAR
   renamed to .cbz, say) are detected by content, not extension.
 - Recently opened files live under **File → Open Recent**.
+- **File → Library Folders** remembers the folders your comics live in. **Look for New
+  Books** scans them again and opens whatever isn't open yet; if open books have gone from
+  the disk it offers to take them off the list. Forgetting a folder leaves its books alone.
 - You can also drag cbz/cbr files from Explorer straight onto the window to open them.
 
 ## The editor
@@ -210,6 +213,11 @@ the RAR format can only be created by WinRAR's own `rar.exe`:
   with other file names or metadata (CBZ only), or the same series, volume and issue
   number. All but the fullest copy start ticked, and the ticked ones are then selected
   in the list. No file is deleted.
+- **Edit Pages** - removes or reorders one book's pages. Select pages and use the buttons,
+  Delete, or Alt+Up / Alt+Down, then save the result as a new CBZ; the original is never
+  changed. Pages are copied exactly, page entries in the metadata follow their pages, and
+  pages are only renamed if their order changed. Only pages and metadata are carried over,
+  not any other file in the archive.
 - **Save as Template** / **Apply Template** - keeps some of a book's values, such as
   publisher, imprint and creators, under a name, and puts them on the selected books
   later. By default only empty fields are filled.

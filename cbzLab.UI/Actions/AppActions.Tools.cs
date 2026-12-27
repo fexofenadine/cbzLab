@@ -553,6 +553,65 @@ public sealed partial class AppActions
     }
 
     //the source's values for the chosen fields go to every target
+    /// <summary>Removes or reorders one book's pages, into a new book; the original is only read.</summary>
+    public async Task EditPagesAsync()
+    {
+        if (ViewModel.CurrentFile is not { } file || ViewModel.IsBatchMode)
+        {
+            await MessageDialog.ShowAsync(Owner, "Edit Pages", "Select a single archive in the file list first.");
+            return;
+        }
+        if (await EditPagesDialog.ShowAsync(Owner, file, Archive) is not { } pages)
+            return;
+
+        var source = file.Path;
+        var destination = await PickCbzDestinationAsync(source, "Save the new book as",
+            Path.GetFileNameWithoutExtension(file.FileName) + " (edited)", "Edit pages");
+        if (destination is null)
+            return;
+
+        var progress = new ProgressDialog("Writing the new book", 1);
+        progress.ShowNonBlocking(Owner);
+        progress.ShowWorking(ArchiveStorage.Current.Name(destination));
+        try
+        {
+            //edits not saved yet go into the new book, and stay unsaved in this one
+            var xml = ComicInfoXml.WithPages(ComicInfoXml.Build(file.RawXml, file.BuildWriteValues()),
+                pages.Select(p => p.Index).ToList());
+            var keys = pages.Select(p => p.Key).ToList();
+            await Task.Run(() => _combine.Rearrange(source, destination, keys, xml, progress.Token));
+        }
+        catch (OperationCanceledException)
+        {
+            ViewModel.StatusText = "Edit Pages cancelled - nothing was written";
+            return;
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Could not write the edited pages of '{source}'", ex);
+            progress.Complete();
+            await MessageDialog.ShowAsync(Owner, "Edit Pages failed", ex.Message);
+            return;
+        }
+        finally
+        {
+            progress.Complete();
+        }
+
+        await OpenPathsAsync(new List<string> { destination });
+        if (ViewModel.FindByPath(destination) is not { } opened)
+            return;
+        EditRequested?.Invoke(new[] { opened });
+        var count = pages.Count.ToString();
+        var counted = opened.GetValue("PageCount").Length > 0 && opened.GetValue("PageCount") != count;
+        if (counted)
+            using (ViewModel.History.Begin("Edit Pages"))
+                opened.SetValue("PageCount", count);
+        ViewModel.RefreshEditor();
+        ViewModel.StatusText = $"{pages.Count} pages written to {opened.FileName} - original untouched"
+            + (counted ? "; its new Page Count isn't saved yet" : "");
+    }
+
     /// <summary>Looks through every open book for copies of the same one, and selects those chosen.</summary>
     public async Task FindDuplicatesAsync()
     {

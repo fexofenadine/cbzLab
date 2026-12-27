@@ -16,6 +16,10 @@ public static class PathComparison
 
     public static bool Same(string? a, string? b) => string.Equals(a, b, Comparison);
 
+    /// <summary>Whether <paramref name="path"/> is somewhere inside <paramref name="folder"/>.</summary>
+    public static bool IsWithin(string folder, string path) =>
+        path.StartsWith(Path.EndsInDirectorySeparator(folder) ? folder : folder + Path.DirectorySeparatorChar, Comparison);
+
     /// <summary>Case folded only where the filesystem folds it - for keys that must match however a path was typed.</summary>
     public static string Key(string path) => OperatingSystem.IsLinux() ? path : path.ToLowerInvariant();
 }

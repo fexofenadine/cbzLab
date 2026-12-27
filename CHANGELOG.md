@@ -52,6 +52,11 @@
   and issue number, and selects the ones you tick. It never deletes a file.
 - **Templates.** Save some of a book's values under a name, then apply them to any selection, by default
   only where a field is empty.
+- **Library folders.** Add the folders your comics live in under **File > Library Folders**, then look
+  through them again at any time: books not already open are opened, and books gone from the disk can be
+  dropped from the list. Desktop only.
+- **Tools > Edit Pages** removes and reorders a book's pages. The result is always a new file, the pages are
+  copied exactly as they are, and page entries in the metadata (bookmarks, the chosen cover) follow them.
 - **View Raw XML keeps every edit**, including page entries, attributes and comments, which used to be
   dropped without a word. Text whose outermost element isn't ComicInfo is refused, there and in Paste.
 - **Settings backups leave out your ComicVine API key**, and a damaged backup no longer half-replaces your

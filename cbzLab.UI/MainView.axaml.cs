@@ -78,6 +78,7 @@ public partial class MainView : UserControl
         RebuildGridColumns();
         RebuildToolbar();
         BuildRecentMenu();
+        BuildLibraryMenu();
 
         //re-seed after the xaml-default SelectedIndex="0" already fired this handler once, before _viewModel existed
         SortCombo.SelectedIndex = _viewModel.SortMode switch
@@ -294,6 +295,37 @@ public partial class MainView : UserControl
         if (sender is not Control control || control.DataContext is not ComicFileViewModel file)
             return;
         _actions.ReleaseCoverUnlessSelected(file);
+    }
+
+    private void BuildLibraryMenu()
+    {
+        MenuItem Item(string header, Func<Task> action, bool enabled = true)
+        {
+            var item = new MenuItem { Header = header, IsEnabled = enabled };
+            item.Click += async (_, _) =>
+            {
+                //closed first, as the menu may be rebuilt under it
+                MainMenu.Close();
+                await action();
+                BuildLibraryMenu();
+            };
+            return item;
+        }
+
+        var folders = _settings.Settings.LibraryFolders;
+        LibraryMenu.Items.Clear();
+        LibraryMenu.Items.Add(Item("Look for New Books", () => _actions.RescanLibraryAsync(folders.ToList()), folders.Count > 0));
+        LibraryMenu.Items.Add(Item("Add Folder…", _actions.AddLibraryFolderAsync));
+        if (folders.Count > 0)
+            LibraryMenu.Items.Add(new Separator());
+        foreach (var folder in folders)
+        {
+            //a doubled underscore is one, rather than a shortcut letter
+            var entry = new MenuItem { Header = folder.Replace("_", "__") };
+            entry.Items.Add(Item("Look for New Books Here", () => _actions.RescanLibraryAsync(new[] { folder })));
+            entry.Items.Add(Item("Forget This Folder", () => { _actions.ForgetLibraryFolder(folder); return Task.CompletedTask; }));
+            LibraryMenu.Items.Add(entry);
+        }
     }
 
     //each item is checked for existence at click time - a recent entry can go stale between sessions
@@ -668,6 +700,8 @@ public partial class MainView : UserControl
     private async void OnValidateAll(object? sender, RoutedEventArgs e) => await _actions.ValidateAllAsync();
 
     private async void OnCombineArchives(object? sender, RoutedEventArgs e) => await _actions.CombineArchivesAsync();
+
+    private async void OnEditPages(object? sender, RoutedEventArgs e) => await _actions.EditPagesAsync();
 
     private async void OnTrimFooters(object? sender, RoutedEventArgs e) => await _actions.TrimFootersAsync();
 

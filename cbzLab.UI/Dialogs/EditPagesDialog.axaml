@@ -1,0 +1,43 @@
+<dlg:DialogBase xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:dlg="using:cbzLab.Dialogs"
+                xmlns:local="using:cbzLab"
+                x:Class="cbzLab.Dialogs.EditPagesDialog"
+                Title="Edit Pages"
+                DialogWidth="560" DialogHeight="680">
+
+    <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="20,12,20,20">
+        <TextBlock x:Name="StatusText" Grid.Row="0" Opacity="0.7" Margin="0,0,0,8" />
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+            <ListBox x:Name="PageList" SelectionMode="Multiple" Background="Transparent"
+                     SelectionChanged="OnSelectionChanged" KeyDown="OnListKeyDown">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="local:PageThumb">
+                        <Grid ColumnDefinitions="60,*" Height="78">
+                            <Image Source="{Binding Thumb}" Stretch="Uniform" />
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Caption, StringFormat='Page {0}'}" />
+                                <TextBlock Text="{Binding Key}" FontSize="11" Opacity="0.6" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel Grid.Column="1" Spacing="6" Margin="12,0,0,0">
+                <Button x:Name="FirstButton" Content="To Start" HorizontalAlignment="Stretch" Click="OnFirst" />
+                <Button x:Name="UpButton" Content="Earlier" HorizontalAlignment="Stretch" Click="OnUp" ToolTip.Tip="Alt+Up" />
+                <Button x:Name="DownButton" Content="Later" HorizontalAlignment="Stretch" Click="OnDown" ToolTip.Tip="Alt+Down" />
+                <Button x:Name="LastButton" Content="To End" HorizontalAlignment="Stretch" Click="OnLast" />
+                <Button x:Name="RemoveButton" Content="Remove" HorizontalAlignment="Stretch" Margin="0,10,0,0" Click="OnRemove" ToolTip.Tip="Delete" />
+                <Button x:Name="ResetButton" Content="Reset" HorizontalAlignment="Stretch" Click="OnReset" ToolTip.Tip="Put every page back where it was" />
+            </StackPanel>
+        </Grid>
+        <TextBlock Grid.Row="2" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,12,0,0"
+                   Text="The result is written to a new book, with its pages copied exactly as they are. The original isn't changed." />
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Cancel" Click="OnCancel" />
+            <Button x:Name="SaveButton" Content="Save As New Book…" IsEnabled="False" Click="OnSave" />
+        </StackPanel>
+    </Grid>
+
+</dlg:DialogBase>
