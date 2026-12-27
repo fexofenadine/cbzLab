@@ -3,7 +3,7 @@
 # Building cbzLab from source
 
 cbzLab is a plain SDK-style .NET 10 project - no platform-specific workload,
-no Windows-only tooling. If you have the .NET 10 SDK, you can build and run it.
+no Windows-only tooling. If you have the .NET 10 SDK or newer, you can build and run it, on Windows or Linux.
 
 ## Prerequisites
 
@@ -14,7 +14,7 @@ Confirm it's installed with:
 dotnet --list-sdks
 ```
 
-You want a `10.0.x` entry. Any editor works: Visual Studio 2026, VS Code (with
+You want a `10.0.x` entry or later; `global.json` accepts either. Any editor works: Visual Studio 2026, VS Code (with
 the C# Dev Kit extension), JetBrains Rider, or a plain text editor plus the
 `dotnet` CLI - none of it is required, just convenient.
 
@@ -35,11 +35,11 @@ NuGet packages restore automatically on first build.
 dotnet test cbzLab.Tests/cbzLab.Tests.csproj
 ```
 
-About 340 xUnit tests cover the services and view models: archives, ComicInfo
+About 460 xUnit tests cover the services and view models: archives, ComicInfo
 XML, validation, settings, undo, Find & Replace, file-name patterns, the
 updater's asset choice and hash check, and more. Tests that need real settings
 get a throwaway config folder of their own (`TestConfig`), so they never touch
-your actual `%APPDATA%\cbzLab`.
+your actual `%APPDATA%\cbzLab` (`~/.config/cbzLab` on Linux).
 
 The tests run with reflection-based JSON switched off, as the trimmed release
 build does (see below), so a stored type that's missing from `StoreJson` fails a
@@ -114,16 +114,18 @@ can test isn't worth the CI time.
 
 ## Dependencies
 
+Every version is set in one place, `Directory.Packages.props`.
+
 | Package | Version | Used for |
 |---|---|---|
-| `Avalonia` / `Avalonia.Desktop` / `Avalonia.Themes.Fluent` | 12.1.5 | the UI framework itself, desktop windowing, and the Fluent theme (default light/dark chrome - cbzLab's own themes layer on top via `ThemeService`) |
+| `Avalonia` / `Avalonia.Desktop` / `Avalonia.Themes.Fluent` | 12.2.2 | the UI framework itself, desktop windowing, and the Fluent theme (default light/dark chrome - cbzLab's own themes layer on top via `ThemeService`) |
 | `Avalonia.Controls.DataGrid` | 12.1.2 | grid view's table control - needs its own `StyleInclude` in `App.axaml`, since `FluentTheme` alone doesn't style it |
-| `SharpCompress` | 0.50.8 | reading `.cbr`/RAR archives (`ArchiveService`, in `cbzLab.Core`) |
-| `SkiaSharp` | 3.119.4 | cropping and re-encoding pages for Trim Branding Footers (`FooterTrimService`, in `cbzLab.Core`) - pinned to the version Avalonia's own renderer uses; never bump it on its own |
+| `SharpCompress` | 0.50.12 | reading `.cbr`/RAR archives (`ArchiveService`, in `cbzLab.Core`) |
+| `SkiaSharp` | 3.119.4 | cropping and re-encoding pages for Trim Branding Footers (`FooterTrimService`), thumbnails, and telling whether a page is a real image - pinned to the version Avalonia's own renderer uses; never bump it on its own |
 
 `Avalonia.Diagnostics` (the F12 dev-time inspector) is deliberately not
-referenced - as of this writing it has no 12.x release compatible with the
-12.1.1 core packages.
+referenced - as of this writing it has no 12.x release compatible with
+the core packages.
 
 ## Building the Android app
 
@@ -171,10 +173,14 @@ cbzLab/                    the desktop app
   Assets/themes/          custom theme JSON files bundled with the app (Synthwave Dark, etc.)
   Services/UpdateService.cs  the desktop-only self-updater
 cbzLab.Android/             the Android app: activity, document storage (content uris), asset unpacking,
-                           the back button and keyboard handling, around the same MainView
+                           the back button and keyboard handling, around cbzLab.UI's Mobile layout
 cbzLab.UI/                  everything the apps show, shared with the Android app
-  MainView.axaml / .cs    the whole main UI: file list, editor, grid view, menu, toolbar. Never assumes
-                           a window exists - window-only jobs are left to its host
+  MainView.axaml / .cs    the desktop's main UI: file list, editor and menu, with the toolbar, grid view
+                           and field rows in MainView.Toolbar.cs, .Grid.cs and .Fields.cs. Never
+                           assumes a window exists - window-only jobs are left to its host
+  Mobile/                 the Android app's own layout: library, editor, sheets and menus
+  Actions/                what the menus and buttons do, shared by both layouts (AppActions)
+  PageStrip, PageThumbLoader  page thumbnails, read as they scroll into view
   AppStyles.axaml         the Fluent theme and DataGrid styles every app includes
   Dialogs/                 one dialog per .axaml + .cs pair; DialogHost shows a DialogBase dialog
                            inside the window, over a dimmed backdrop

@@ -23,7 +23,7 @@ public partial class DuplicatesDialog : DialogBase
 
     private void Populate(IReadOnlyList<DuplicateGroup> groups)
     {
-        IntroText.Text = $"{groups.Count} set{(groups.Count == 1 ? "" : "s")} of books look like copies of each other. "
+        IntroText.Text = $"{groups.Count} set{(groups.Count == 1 ? "" : "s")} of books {(groups.Count == 1 ? "looks" : "look")} like copies of each other. "
             + "All but the fullest copy are ticked. Ticked books are only selected in the list; no file is deleted.";
         foreach (var group in groups)
         {

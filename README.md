@@ -12,14 +12,19 @@ edits without installing anything. See [`cbzLite/`](cbzLite/) for what it can an
 A metadata editor for comic book archives. cbzLab opens CBZ and CBR files, lets you
 view and edit the `ComicInfo.xml` metadata inside them (single files or whole
 batches at once, with undo), and writes changes back safely and quickly - even over a
-network share - and saving never alters the page images. You can also pick any page as a
-book's cover from a strip of its pages. (The optional Combine Archives and Trim Branding Footers tools do work on
-pages, but only ever write a new file and leave the original untouched.) It can also look books up on ComicVine, find and replace across a
-library, and rename files from their metadata.
+network share - and saving never alters the page images.
+
+- **Fill in metadata:** look books up on ComicVine, guess it from file names, number a run in
+  sequence, reuse saved templates, and find and replace across a library.
+- **Look after a library:** open whole folders and rescan them later, list the books missing
+  something, find duplicates, check books for damage, and rename files from their metadata.
+- **Work on pages:** choose any page as the cover; or remove and reorder pages, combine archives,
+  trim branding footers and convert CBR to CBZ, each into a new file that leaves the original
+  untouched.
 
 Built with C# / .NET 10 and **Avalonia UI**. Pre-built releases target Windows and
-Linux, deployed as a single self-contained executable of about 25 MB - no
-installer, no store. (Avalonia itself also runs on macOS, but the project doesn't build or
+Linux, as a single self-contained executable of about 25 MB with nothing to install, plus
+a `.deb` and an AppImage for Linux, and there is an Android app. (Avalonia itself also runs on macOS, but the project doesn't build or
 ship a macOS release - see [Building from source](#documentation) if you want
 one.)
 
@@ -42,8 +47,7 @@ rebuilt automatically from these same files whenever they change:
 
 - **[Building from source](https://fexofenadine.github.io/cbzLab/building.html)** -
   environment setup, publishing a distributable executable, and the project layout
-  for the current Avalonia app (just the .NET 10 SDK - no Visual Studio or
-  platform-specific workload needed).
+  (just the .NET 10 SDK - no Visual Studio or platform-specific workload needed).
 - **[User guide](https://fexofenadine.github.io/cbzLab/guide.html)** - opening files,
   the editor, batch editing, grid view, saving, ComicVine lookup, settings and themes.
 - **Android** - the same editor for phones and tablets; install the `-android-arm64.apk` from the
@@ -54,7 +58,18 @@ rebuilt automatically from these same files whenever they change:
 
 ## Quick start
 
-Grab a [published release](../../releases), or build from source:
+- **Windows:** run the `.exe` from the [latest release](../../releases/latest).
+- **Debian, Ubuntu and Mint:** add the [APT repository](https://fexofenadine.github.io/apt/), and cbzLab
+  updates with the rest of your system (from the first release after 3.4.0):
+
+  ```bash
+  sudo curl -fsSLo /etc/apt/sources.list.d/fexofenadine.sources https://fexofenadine.github.io/apt/fexofenadine.sources
+  sudo apt update && sudo apt install cbzlab
+  ```
+- **Other Linux:** the `.AppImage` or the plain `linux-x64` program from the release, after `chmod +x`.
+- **Android:** the `-android-arm64.apk` from the release.
+
+Or build from source:
 
 ```powershell
 # Windows
@@ -64,7 +79,7 @@ dotnet publish cbzLab\cbzLab.csproj -c Release -r win-x64 --self-contained true
 dotnet publish cbzLab/cbzLab.csproj -c Release -r linux-x64 --self-contained true
 ```
 
-Then run the published `cbzLab` executable - nothing needs installing.
+Then run the published `cbzLab` executable.
 
 ## License
 
@@ -79,8 +94,7 @@ libraries keep their own licences.
 ## Code signing policy
 
 **The Windows and Linux executables are not code-signed at present**, so Windows SmartScreen
-may warn about the download.
-
+may warn about the download. The APT repository's index is signed, so apt checks every package it installs.
 - Release builds come only from the automated GitHub Actions release workflow, built from
   this repository's source.
 - Roles: author, reviewer and approver are all [fexofenadine](https://github.com/fexofenadine).

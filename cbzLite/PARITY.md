@@ -10,6 +10,8 @@ Keep this up to date when either edition gains or changes a feature.
 | --- | --- | --- |
 | Open… (Ctrl+O) | Same | CBR files get an explanation instead of opening |
 | Open Folder… (Ctrl+Shift+O) | Same | Chrome/Edge ask once for edit access to the folder; other browsers open it read-only |
+| Include Subfolders | Not included | Open Folder always looks inside subfolders |
+| Library Folders | Desktop only | A page can't reopen a folder by itself |
 | Open Recent | Desktop only | A page never learns a file's location, so it can't reopen one by itself |
 | Save (Ctrl+S) | Same | Saves in place in Chrome/Edge; elsewhere the edited copy is downloaded |
 | Save As… (Ctrl+Shift+S) | Same, CBZ only | |
@@ -22,12 +24,19 @@ Keep this up to date when either edition gains or changes a feature.
 | Reopen Last Closed File (Ctrl+Shift+T) | Same, menu only | Last ten files closed since the page loaded; Ctrl+Shift+T belongs to the browser |
 | Quit (Ctrl+Q) | Not included | Close the tab instead |
 
+## Edit menu
+
+| Desktop | cbzLite | Notes |
+| --- | --- | --- |
+| Undo (Ctrl+Z), Redo (Ctrl+Y) | Not included | A text box's own undo still works while you're typing in it |
+
 ## View menu
 
 | Desktop | cbzLite | Notes |
 | --- | --- | --- |
 | Show All Fields | Same | |
 | Show Extra Fields | Same | |
+| View Raw XML… | Not included | |
 | Choose Grid Columns… | Same | |
 | Theme | Same | All of the desktop's themes |
 
@@ -38,13 +47,21 @@ Keep this up to date when either edition gains or changes a feature.
 | Search ComicVine… | Desktop only | cbzLite makes no network requests |
 | Guess from Filename | Same | Folder-name fallback only for books opened with Open Folder |
 | Auto Page Count | Same | |
+| Number in Sequence… | Not included | |
 | Extract Publisher/Year from Summary | Same | |
 | Copy ComicInfo.xml | Same | |
 | Paste ComicInfo.xml | Same | Falls back to a paste box where the browser blocks clipboard reads |
+| Apply Template…, Save as Template… | Not included | |
 | Find & Replace… | Same | |
+| Rename Files from Metadata… | Desktop only | A page can't rename files |
 | Validate All Open Files… | Same | |
 | Combine Archives… | Desktop only | Left to the desktop as one of the heavy jobs |
+| Find Duplicates… | Not included | |
+| Edit Pages… | Desktop only | Left to the desktop as one of the heavy jobs |
 | Trim Branding Footers… | Desktop only | Re-encodes page images |
+| Convert CBR to CBZ… | Desktop only | cbzLite can't read CBR |
+| Check for Damage… | Not included | |
+| Compact Archive | Not included | |
 | Customize Toolbar… | Same | Desktop-only buttons can be added, and show dimmed |
 | Settings… | Same, minus desktop-only settings | Those are listed in the dialog with the reason |
 
@@ -65,12 +82,14 @@ Keep this up to date when either edition gains or changes a feature.
 | Live validation (as you type / on leaving / off) | Same | |
 | Save-time validation dialog | Same | |
 | Batch editing, mixed values, value pickers | Same | |
-| Recently typed values picker | Not included | The desktop never records any values, so its picker never appears either |
+| Recently typed values picker | Not included | |
 | Revert to Saved, Cut/Copy/Paste field menu | Same | Shift+right-click still gives the browser's menu |
 | Grid view, sort, resize, Edit selection | Same | Columns can't be dragged into a new order |
 | File list filter, sort, multi-select, Delete, row ✕ | Same | |
 | File list menu: Open Containing Folder | Desktop only | A page can't open folders |
 | Drag and drop to open | Same | |
+| List filter (unsaved, with problems, missing a field) | Not included | |
+| Full-size cover view | Not included | |
 | Page strip and Set as Cover | Same | Hidden on narrow and short screens, with the editor header |
 | Warning before saving over a book changed on disk | Same, where it can be checked | Only books opened with edit access (Chrome/Edge); a download-style save overwrites nothing |
 | Icon toolbar | Same | Same Fluent icons; Settings turns them back into text |

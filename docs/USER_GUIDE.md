@@ -2,6 +2,27 @@
 
 # Using cbzLab
 
+## Installing
+
+- **Windows** - download `cbzLab-<version>-win-x64.exe` from the
+  [releases page](https://github.com/fexofenadine/cbzLab/releases) and run it. Nothing is installed.
+- **Debian 12, Ubuntu 22.04, Mint 21 and newer** - use the APT repository, below, or the `.deb` from the
+  releases page.
+- **Other Linux distributions** - download the `.AppImage`, or the plain `linux-x64` program, make it
+  executable (`chmod +x`) and run it.
+- **Android** - see [cbzLab for Android](#cbzlab-for-android).
+
+With the [APT repository](https://fexofenadine.github.io/apt/) added once, cbzLab updates with the rest of
+your system (available from the first release after 3.4.0):
+
+```bash
+sudo curl -fsSLo /etc/apt/sources.list.d/fexofenadine.sources https://fexofenadine.github.io/apt/fexofenadine.sources
+sudo apt update && sudo apt install cbzlab
+```
+
+**Help → Check for Updates** downloads and installs a new version on Windows, and for the AppImage and
+plain Linux program. The `.deb` has no such item, since apt does it.
+
 ## Opening files
 
 - **File → Open** (Ctrl+O), the toolbar button, or pass paths on the command line:
@@ -12,7 +33,11 @@
 - **File → Library Folders** remembers the folders your comics live in. **Look for New
   Books** scans them again and opens whatever isn't open yet; if open books have gone from
   the disk it offers to take them off the list. Forgetting a folder leaves its books alone.
-- You can also drag cbz/cbr files from Explorer straight onto the window to open them.
+- **File → Open Folder** (Ctrl+Shift+O) opens every book in a folder. **File → Include
+  Subfolders** sets whether it looks inside subfolders too. A long scan can be cancelled, and
+  folders that couldn't be read are listed.
+- You can also drag books and folders from your file manager onto the window, or give folders
+  on the command line.
 
 ## The editor
 
@@ -229,9 +254,13 @@ the RAR format can only be created by WinRAR's own `rar.exe`:
   damaged, cut short, empty or not an image. It changes nothing.
 - **Compact Archive** - removes the few KB of old metadata a quick save can leave
   inside a CBZ.
-- **Copy XML** - puts the current file's ComicInfo.xml (with your pending edits)
+- **Validate All Open Files** - checks every open book as a save would, and lists the
+  problems in one place.
+- **Extract Publisher/Year from Summary** - fills those fields from a summary that starts
+  with them.
+- **Copy ComicInfo.xml** - puts the current file's ComicInfo.xml (with your pending edits)
   on the clipboard.
-- **Paste XML** - replaces the current file's metadata from ComicInfo XML on the
+- **Paste ComicInfo.xml** - replaces the current file's metadata from ComicInfo XML on the
   clipboard. Handy for cloning metadata between files.
 - **Find & Replace** - replaces text in one field, or in **All fields** at once,
   across the selected files (every open file when none are selected). Tick
@@ -239,7 +268,7 @@ the RAR format can only be created by WinRAR's own `rar.exe`:
   "Elena Marsh" into "Marsh, Elena". Before anything changes you're told how many
   values and files it would touch, with an example of one change.
 
-  ![Find & Replace confirming a regular-expression change to the Writer field, Gruvbox Dark theme](screenshots/findreplace-gruvbox-dark.png)
+    ![Find & Replace confirming a regular-expression change to the Writer field, Gruvbox Dark theme](screenshots/findreplace-gruvbox-dark.png)
 
 - **Rename Files from Metadata** - renames the selected files (every open file when
   none are selected) from a pattern such as `{Series} #{Number:000} ({Year})`. Any
@@ -251,7 +280,7 @@ the RAR format can only be created by WinRAR's own `rar.exe`:
   nothing is ever overwritten. Files are renamed where they are, contents
   untouched, and the pattern is remembered for next time. Desktop only.
 
-  ![Rename Files from Metadata previewing seven books, Nord theme](screenshots/rename-nord.png)
+    ![Rename Files from Metadata previewing seven books, Nord theme](screenshots/rename-nord.png)
 
 ## Settings, themes and storage
 
@@ -328,11 +357,14 @@ a build without touching your real settings, or for a portable copy:
 | `schema.json`            | field definitions - editable, kept current (see below) |
 | `schema_extra.json`      | auto-registered unofficial fields                    |
 | `recent_values.json`     | recently typed values per field, for the picker      |
+| `templates.json`         | saved templates                                      |
 | `comicvine_cache.json`   | cached ComicVine lookups - issue lists refresh daily, searches weekly |
 | `themes.json`            | built-in theme definitions - editable, kept current (see below) |
 | `themes\*.json`          | custom themes, one file per theme                    |
 | `bundled_state.json`     | which bundled version of the two files above is installed |
 | `autosave\`              | crash-recovery drafts of unsaved edits               |
+| `save-journal\`          | what a save in progress would need to be undone       |
+| `thumbnails\`            | cover thumbnails, rebuilt as needed                  |
 | `logs\cbzLab-yyyyMMdd.log` | one plain-text log file per day, kept 30 days (Settings → Open logs folder) |
 
 `schema.json` and `themes.json` are updated from each new release. A copy you've
@@ -343,7 +375,8 @@ from the current defaults, delete the file - it's recreated on next launch.
 A settings file that won't parse (a typo in a hand edit, say) isn't overwritten:
 it's renamed aside as `<name>.unreadable-<date>` and defaults are used, so you
 can fix it and put it back. Settings → Export/Import backs up everything here
-except `autosave\` and `logs\`.
+except `autosave\`, `save-journal\`, `thumbnails\` and `logs\`, and leaves out your
+ComicVine API key.
 
 To make your own theme, copy one of the files in `themes\` (e.g.
 `Synthwave Dark.json`), rename it - the filename becomes the theme name - and
@@ -401,8 +434,9 @@ typed. Long-press a field for Cut, Copy and Paste, **Undo changes to this field*
 field**, which explains what it's for. Whole-number fields open the number keypad. The **Save**
 button carries a dot while the book has unsaved changes; **⋮** has Undo and Redo (naming the step,
 as on the desktop), Save as, Revert, Close, Show all fields, and the tools (Guess from filename,
-Count pages, Copy or Paste ComicInfo.xml, Trim branding footers). The library's **⋮** has Undo and
-Redo too.
+Count pages, Number in sequence, Copy or Paste ComicInfo.xml, templates, Edit pages, Trim branding
+footers, Check for damage, Compact archive). Tap the cover to see it full size. The library's **⋮** has Undo and
+Redo too, along with Find and replace, Validate all and Find duplicates.
 
 **Several books at once.** Long-press a book to start selecting, then tap others to add or remove
 them. The app bar shows how many are selected, with **Select all**, **Edit together** (the pencil),
@@ -427,7 +461,7 @@ that needs an external RAR program. Saving a book that came as a CBR asks where 
 copy; the original CBR is never touched.
 
 **Not on Android.** Open Containing Folder, Rename Files from Metadata (Android hands cbzLab
-documents, not files it can rename), the RAR tool setting, the editor font and layout settings, the
+documents, not files it can rename), Convert CBR to CBZ, Library Folders, Export List as CSV, View Raw XML, the RAR tool setting, the editor font and layout settings, the
 folder shortcuts in Settings, the customisable toolbar, and the self-updater (install new versions
 from the releases page).
 
@@ -442,9 +476,12 @@ from the releases page).
 | Undo and redo | Yes | Yes, from the ⋮ menus |
 | Rename files from metadata | Yes | No |
 | ComicVine search, single and batch | Yes | Yes |
-| Combine Archives, Trim Branding Footers | Yes | Yes; very large books are slower on a phone |
+| Combine Archives, Edit Pages, Trim Branding Footers | Yes | Yes; very large books are slower on a phone |
+| Convert CBR to CBZ | Yes | No: Save as makes a CBZ copy |
+| Find Duplicates, Check for Damage, templates | Yes | Yes |
+| Library Folders | Yes | No |
 | Open Folder | Yes | Yes, through Android's folder picker |
 | Autosave and crash recovery | Yes | Yes, also when the app is put in the background |
 | Settings export and import | Yes | Yes |
 | Keyboard shortcuts | Yes | Only with a keyboard attached |
-| Self-update | Yes | No |
+| Self-update | Yes, or through apt | No |
