@@ -16,7 +16,7 @@
     <!--must match the native library Avalonia.Skia bundles, or it throws at runtime: move it only when
         Avalonia's own SkiaSharp dependency moves. dependabot is told to leave it alone-->
     <PackageVersion Include="SkiaSharp" Version="3.119.4" />
-    <PackageVersion Include="SharpCompress" Version="0.50.12" />
+    <PackageVersion Include="SharpCompress" Version="0.51.0" />
   </ItemGroup>
 
   <ItemGroup>
